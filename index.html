@@ -3141,12 +3141,7 @@
           `👻 Equipos Fantasma (sin BD): ${st.ghost}`
         ];
 
-        if (topCrit.length) {
-          lines.push('', `⚠️ *Top ${topCrit.length} ONTs Críticas por Rx:*`);
-          topCrit.forEach((r, idx) => {
-            lines.push(`${idx + 1}. Abonado: ${r.cid || 'N/A'} | SN: ${r.sn} | FSP: ${r.fsp} | Rx: ${r.rx.toFixed(2)} dBm (${r.cl || 'Sin nombre'})`);
-          });
-        }
+      
 
         return lines.join('\n');
       }
