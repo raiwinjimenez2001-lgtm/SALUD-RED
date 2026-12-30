@@ -1,0 +1,3983 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Salud de la Red — Monitor OLT Huawei FTTX</title>
+  <meta name="description" content="Salud de la Red: centro de análisis óptico, fallas masivas, auditoría e histórico para OLTs Huawei FTTX." />
+  <meta name="theme-color" content="#06b6d4" />
+  <meta name="application-name" content="Salud de la Red" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Salud de la Red" />
+  <link id="app-favicon" rel="icon" type="image/svg+xml" href="./icons/logo.svg" />
+  <link id="app-apple-icon" rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png" />
+  <link id="app-manifest" rel="manifest" href="./manifest.webmanifest" />
+  <style>
+    /* =========================================================================
+       VARIABLES Y RESET (TEMA OSCURO TÉCNICO NOC - CERO DEPENDENCIAS)
+       ========================================================================= */
+    :root {
+      --bg-main: #070b14;
+      --bg-panel: #0f172a;
+      --bg-card: #131d33;
+      --bg-input: #0a101f;
+      --bg-hover: #1e293b;
+      --border: #1e293b;
+      --border-light: #334155;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --cyan: #06b6d4;
+      --cyan-soft: rgba(6, 182, 212, 0.14);
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --red: #f43f5e;
+      --red-soft: rgba(244, 63, 94, 0.14);
+      --purple: #a855f7;
+      --purple-soft: rgba(168, 85, 247, 0.14);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Scrollbar discreta */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-main); }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    /* =========================================================================
+       LAYOUT GENERAL Y HEADER
+       ========================================================================= */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(6, 182, 212, 0.34);
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .brand-icon svg { width: 100%; height: 100%; display: block; }
+    .brand-title { font-size: 16px; font-weight: 800; letter-spacing: 0.2px; color: #fff; }
+    .brand-sub { font-size: 11px; color: var(--text-muted); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .storage-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 600;
+      background: var(--green-soft);
+      color: var(--green);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+    .storage-pill.ram {
+      background: var(--amber-soft);
+      color: var(--amber);
+      border-color: rgba(245, 158, 11, 0.3);
+    }
+
+    .topbar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .container {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 16px 18px 40px;
+    }
+
+    /* =========================================================================
+       BOTONES, INPUTS Y SELECTS
+       ========================================================================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-light);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--bg-hover); border-color: #475569; }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, #0891b2, #0284c7);
+      border-color: #06b6d4;
+      color: #fff;
+    }
+    .btn-primary:hover { filter: brightness(1.1); }
+    .btn-success {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #34d399;
+    }
+    .btn-success:hover { background: rgba(16, 185, 129, 0.28); }
+    .btn-danger {
+      background: rgba(244, 63, 94, 0.15);
+      border-color: rgba(244, 63, 94, 0.4);
+      color: #fb7185;
+    }
+    .btn-danger:hover { background: rgba(244, 63, 94, 0.26); }
+    .btn-install {
+      background: linear-gradient(135deg, #059669, #0891b2);
+      border-color: #34d399;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.28);
+    }
+    .btn-install:hover { filter: brightness(1.12); }
+    .btn-install.ready {
+      animation: installPulse 2.2s infinite;
+    }
+    .btn-install.installed {
+      background: var(--green-soft);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #34d399;
+      box-shadow: none;
+      cursor: default;
+    }
+    @keyframes installPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      50% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+    }
+    .install-steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .install-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+    }
+    .install-card.highlight {
+      border-color: var(--cyan);
+      background: rgba(6, 182, 212, 0.08);
+    }
+    .install-card h4 {
+      font-size: 13px;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+    .install-card ol {
+      padding-left: 18px;
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .welcome-logo {
+      width: 78px;
+      height: 78px;
+      margin: 0 auto 14px;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 10px 28px rgba(6, 182, 212, 0.35);
+    }
+    .btn-sm { padding: 5px 10px; font-size: 11.5px; }
+
+    .input, .select {
+      background: var(--bg-input);
+      border: 1px solid var(--border-light);
+      color: var(--text-main);
+      border-radius: var(--radius-sm);
+      padding: 7px 11px;
+      font-size: 12.5px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .input:focus, .select:focus { border-color: var(--cyan); }
+
+    /* =========================================================================
+       NAVEGACIÓN POR PESTAÑAS
+       ========================================================================= */
+    .tabs-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .tab-btn:hover { background: var(--bg-card); color: var(--text-main); }
+    .tab-btn.active {
+      background: var(--cyan-soft);
+      color: var(--cyan);
+      border-color: rgba(6, 182, 212, 0.35);
+    }
+
+    .subtabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .subtab-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-light);
+      background: var(--bg-input);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .subtab-btn.active {
+      background: var(--cyan);
+      color: #06131f;
+      border-color: var(--cyan);
+    }
+
+    /* =========================================================================
+       TARJETAS, GRIDS, KPIs Y PANEL DE ALERTA CRÍTICA
+       ========================================================================= */
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card-title { font-size: 14.5px; font-weight: 700; color: #fff; }
+    .card-sub { font-size: 12px; color: var(--text-muted); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--cyan);
+    }
+    .kpi-card.green::before { background: var(--green); }
+    .kpi-card.red::before { background: var(--red); }
+    .kpi-card.amber::before { background: var(--amber); }
+    .kpi-card.purple::before { background: var(--purple); }
+    .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); font-weight: 600; }
+    .kpi-value { font-size: 24px; font-weight: 800; margin: 4px 0; color: #fff; }
+    .kpi-meta { font-size: 11.5px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .kpi-card.clickable-kpi { cursor: pointer; transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease; }
+    .kpi-card.clickable-kpi:hover { transform: translateY(-2px); border-color: var(--red); box-shadow: 0 6px 20px rgba(244, 63, 94, 0.22); }
+
+    .crit-banner {
+      border-color: rgba(244, 63, 94, 0.45);
+      background: linear-gradient(135deg, rgba(244, 63, 94, 0.11), rgba(15, 23, 42, 0.96));
+    }
+    .crit-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .crit-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      background: rgba(10, 16, 31, 0.85);
+      border: 1px solid var(--border-light);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .delta {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+    .delta.up-good { background: var(--green-soft); color: var(--green); }
+    .delta.up-bad { background: var(--red-soft); color: var(--red); }
+    .delta.neutral { background: rgba(148, 163, 184, 0.15); color: var(--text-muted); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 16px;
+    }
+
+    /* =========================================================================
+       TABLAS Y BADGES
+       ========================================================================= */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      text-align: left;
+    }
+    thead {
+      background: #0b1222;
+      border-bottom: 1px solid var(--border-light);
+    }
+    th {
+      padding: 10px 10px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--text-muted);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    td {
+      padding: 9px 10px;
+      border-bottom: 1px solid rgba(30, 41, 59, 0.7);
+      vertical-align: middle;
+    }
+    tbody tr { transition: background 0.1s; }
+    tbody tr.clickable { cursor: pointer; }
+    tbody tr:hover { background: rgba(30, 41, 59, 0.65); }
+
+    .mono { font-family: var(--font-mono); }
+    .abonado-cell {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: #fbbf24;
+      background: rgba(245, 158, 11, 0.1);
+      padding: 2px 7px;
+      border-radius: 6px;
+      display: inline-block;
+      white-space: nowrap;
+    }
+    .serial-cell { font-family: var(--font-mono); color: #38bdf8; white-space: nowrap; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-green { background: var(--green-soft); color: #34d399; }
+    .badge-red { background: var(--red-soft); color: #fb7185; }
+    .badge-amber { background: var(--amber-soft); color: #fbbf24; }
+    .badge-cyan { background: var(--cyan-soft); color: #22d3ee; }
+    .badge-purple { background: var(--purple-soft); color: #c084fc; }
+    .badge-gray { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
+
+    /* =========================================================================
+       BARRAS DE DISTRIBUCIÓN Y MAPA DE CALOR
+       ========================================================================= */
+    .bar-row { margin-bottom: 10px; }
+    .bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+    .bar-track {
+      height: 9px;
+      background: var(--bg-input);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .heatmap-grid {
+      overflow-x: auto;
+      padding: 6px 2px;
+    }
+    .hm-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .hm-stat-pill {
+      border-radius: 10px;
+      padding: 10px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+    }
+    .hm-stat-pill .lbl {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: rgba(255, 255, 255, 0.85);
+    }
+    .hm-stat-pill .val {
+      font-size: 20px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+    }
+    .hm-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      background: rgba(10, 16, 31, 0.85);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .hm-leg-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .hm-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      display: inline-block;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.25);
+    }
+    .hm-table {
+      border-collapse: separate;
+      border-spacing: 6px;
+      width: auto;
+      min-width: 100%;
+    }
+    .hm-table th {
+      background: rgba(15, 23, 42, 0.9);
+      color: #38bdf8;
+      text-align: center;
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      letter-spacing: 0.5px;
+    }
+    .hm-slot-th {
+      background: linear-gradient(135deg, #1e293b, #0f172a) !important;
+      color: #38bdf8 !important;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-weight: 800 !important;
+      min-width: 58px;
+    }
+    .hm-total-th {
+      background: linear-gradient(135deg, #312e81, #1e1b4b) !important;
+      color: #e0e7ff !important;
+      border: 1px solid rgba(129, 140, 248, 0.4);
+      font-weight: 800 !important;
+      min-width: 64px;
+    }
+    .hm-cell {
+      min-width: 56px;
+      height: 48px;
+      border-radius: 10px;
+      text-align: center;
+      cursor: pointer;
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .hm-cell:hover {
+      transform: translateY(-2px) scale(1.08);
+      filter: brightness(1.12);
+      z-index: 3;
+    }
+    .hm-cell.selected {
+      border: 2.5px solid #ffffff !important;
+      box-shadow: 0 0 0 3px #00f5ff, 0 0 18px rgba(0, 245, 255, 0.75) !important;
+      transform: scale(1.06);
+      z-index: 4;
+    }
+    .hm-lvl-0 {
+      background: #0a101f;
+      border: 1px dashed #1e293b;
+      opacity: 0.45;
+      cursor: default;
+    }
+    .hm-lvl-0:hover { transform: none; filter: none; }
+    .hm-lvl-1 {
+      background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+      border-color: #6ee7b7;
+      box-shadow: 0 3px 12px rgba(16, 185, 129, 0.35);
+    }
+    .hm-lvl-2 {
+      background: linear-gradient(135deg, #0284c7 0%, #06b6d4 100%);
+      border-color: #67e8f9;
+      box-shadow: 0 3px 12px rgba(6, 182, 212, 0.4);
+    }
+    .hm-lvl-3 {
+      background: linear-gradient(135deg, #ea580c 0%, #f59e0b 100%);
+      border-color: #fde047;
+      box-shadow: 0 3px 14px rgba(245, 158, 11, 0.45);
+    }
+    .hm-lvl-4 {
+      background: linear-gradient(135deg, #dc2626 0%, #f43f5e 100%);
+      border-color: #fda4af;
+      box-shadow: 0 3px 16px rgba(244, 63, 94, 0.55);
+    }
+    .hm-lvl-5 {
+      background: linear-gradient(135deg, #be123c 0%, #d946ef 100%);
+      border-color: #f5d0fe;
+      box-shadow: 0 0 18px rgba(217, 70, 239, 0.65);
+    }
+    .hm-num {
+      font-size: 15px;
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1.05;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+    }
+    .hm-dots {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 4px;
+      margin-top: 4px;
+      padding: 2px 5px;
+      border-radius: 999px;
+      background: rgba(7, 11, 20, 0.62);
+      min-height: 11px;
+    }
+    .hm-dots:empty { display: none; }
+    .hm-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      box-shadow: 0 0 6px currentColor;
+    }
+    .hm-dot-off { background: #ff2e63; color: #ff2e63; }
+    .hm-dot-crit { background: #ffee00; color: #ffee00; }
+    .hm-dot-corp { background: #e879f9; color: #e879f9; }
+
+    /* =========================================================================
+       PANTALLA DE BIENVENIDA, GRÁFICAS SVG, MODALES, TOASTS Y UTILIDADES
+       ========================================================================= */
+    .welcome-box {
+      max-width: 760px;
+      margin: 40px auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px 24px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .dropzone {
+      margin: 22px 0;
+      padding: 36px 20px;
+      border: 2px dashed var(--border-light);
+      border-radius: 14px;
+      background: var(--bg-input);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--cyan);
+      background: rgba(6, 182, 212, 0.08);
+      transform: translateY(-2px);
+    }
+
+    .svg-chart-wrap {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+    }
+    .svg-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+      margin-top: 8px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .legend-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(3, 7, 18, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 820px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-light);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .detail-item {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+    }
+    .detail-item label {
+      display: block;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+    .detail-item span {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      word-break: break-word;
+    }
+
+    .toast-wrap {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .toast {
+      background: #0f172a;
+      color: #f1f5f9;
+      border: 1px solid var(--green);
+      border-left: 4px solid var(--green);
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+    }
+    .toast.err { border-color: var(--red); border-left-color: var(--red); }
+    .toast.warn { border-color: var(--amber); border-left-color: var(--amber); }
+
+    .flex-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .hidden { display: none !important; }
+    .text-muted { color: var(--text-muted); }
+    .text-center { text-align: center; }
+    .mt-2 { margin-top: 8px; }
+    #port-detail-card, #tab-saturacion { scroll-margin-top: 82px; }
+
+    @media (max-width: 640px) {
+      .topbar { padding: 10px 12px; }
+      .container { padding: 12px 10px 32px; }
+      .kpi-value { font-size: 20px; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ======================================================================= -->
+  <!-- BARRA SUPERIOR                                                          -->
+  <!-- ======================================================================= -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-label="Logo Salud de la Red">
+        <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Salud de la Red">
+          <defs>
+            <linearGradient id="sr-bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0284c7" />
+              <stop offset="55%" stop-color="#06b6d4" />
+              <stop offset="100%" stop-color="#10b981" />
+            </linearGradient>
+            <linearGradient id="sr-glow" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.24" />
+              <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <rect width="64" height="64" rx="14" fill="url(#sr-bg)" />
+          <rect x="2" y="2" width="60" height="30" rx="12" fill="url(#sr-glow)" />
+          <path d="M18 22 A18 18 0 0 1 46 22" fill="none" stroke="#e0f2fe" stroke-width="2.6" stroke-linecap="round" opacity="0.9" />
+          <path d="M23.5 27 A11 11 0 0 1 40.5 27" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" />
+          <rect x="29.5" y="10" width="5" height="12" rx="1.6" fill="#ffffff" />
+          <rect x="26" y="13.5" width="12" height="5" rx="1.6" fill="#ffffff" />
+          <polyline points="8,44 19,44 24,33 30,52 36,29 41,44 56,44" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
+          <circle cx="9" cy="44" r="3.4" fill="#a7f3d0" stroke="#064e3b" stroke-width="1" />
+          <circle cx="55" cy="44" r="3.4" fill="#a7f3d0" stroke="#064e3b" stroke-width="1" />
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">Salud de la Red</div>
+        <div class="brand-sub">
+          <span id="hdr-olt-name">Sin datos cargados</span>
+          <span id="storage-badge" class="storage-pill">● Guardado: IndexedDB Local</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <select id="snapshot-select" class="select hidden" title="Seleccionar carga guardada"></select>
+      <button id="btn-del-snap" class="btn btn-danger btn-sm hidden" title="Eliminar carga actual">Eliminar</button>
+      <button id="btn-open-upload" class="btn btn-primary">+ Subir CSV</button>
+      <button id="btn-export-json" class="btn" title="Exportar historial completo en JSON">Exportar JSON</button>
+      <button id="btn-import-json" class="btn" title="Importar historial JSON">Importar JSON</button>
+      <button id="btn-install-app" class="btn btn-install" title="Instalar Salud de la Red en teléfono o PC">📲 Instalar App</button>
+      <input type="file" id="input-import-json" accept=".json" class="hidden" />
+    </div>
+  </header>
+
+  <!-- ======================================================================= -->
+  <!-- CONTENIDO PRINCIPAL                                                     -->
+  <!-- ======================================================================= -->
+  <main class="container">
+
+    <!-- PANTALLA DE BIENVENIDA (CUANDO NO HAY CARGAS) -->
+    <section id="welcome-screen" class="welcome-box">
+      <div class="welcome-logo" aria-hidden="true">
+        <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" width="78" height="78">
+          <defs>
+            <linearGradient id="sr-bg-w" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0284c7" />
+              <stop offset="55%" stop-color="#06b6d4" />
+              <stop offset="100%" stop-color="#10b981" />
+            </linearGradient>
+          </defs>
+          <rect width="64" height="64" rx="16" fill="url(#sr-bg-w)" />
+          <path d="M18 22 A18 18 0 0 1 46 22" fill="none" stroke="#e0f2fe" stroke-width="2.6" stroke-linecap="round" opacity="0.9" />
+          <path d="M23.5 27 A11 11 0 0 1 40.5 27" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" />
+          <rect x="29.5" y="10" width="5" height="12" rx="1.6" fill="#ffffff" />
+          <rect x="26" y="13.5" width="12" height="5" rx="1.6" fill="#ffffff" />
+          <polyline points="8,44 19,44 24,33 30,52 36,29 41,44 56,44" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
+          <circle cx="9" cy="44" r="3.4" fill="#a7f3d0" stroke="#064e3b" stroke-width="1" />
+          <circle cx="55" cy="44" r="3.4" fill="#a7f3d0" stroke="#064e3b" stroke-width="1" />
+        </svg>
+      </div>
+      <h1 style="font-size:23px; margin-bottom:8px;">Salud de la Red</h1>
+      <p class="text-muted" style="max-width:600px; margin:0 auto;">
+        Monitor OLT Huawei FTTX • Sube tu archivo <span class="mono" style="color:var(--cyan);">FttxActiveDeviceHuaweiMonitoringOltUsage_*.csv</span> para analizar salud óptica, detectar fallas masivas, auditar la BD y comparar la evolución día a día (Ayer vs Hoy).
+      </p>
+
+      <div id="welcome-dropzone" class="dropzone">
+        <div style="font-size:32px; margin-bottom:8px;">📡</div>
+        <div style="font-size:15px; font-weight:700; margin-bottom:4px;">Arrastra aquí tu archivo CSV o haz clic para seleccionar</div>
+        <div class="text-muted" style="font-size:12px;">Procesa +6.500 registros en menos de 1 segundo • Incluye N° de Abonado en todos los reportes</div>
+      </div>
+
+      <div class="flex-row" style="justify-content:center;">
+        <button id="btn-welcome-import" class="btn">📥 Importar Respaldo JSON</button>
+        <button id="btn-welcome-install" class="btn btn-install">📲 Instalar en Teléfono o PC</button>
+      </div>
+    </section>
+
+    <!-- DASHBOARD PRINCIPAL -->
+    <div id="dashboard-app" class="hidden">
+      <!-- NAVEGACIÓN -->
+      <nav class="tabs-bar" id="main-tabs">
+        <button class="tab-btn active" data-tab="resumen">1. Resumen Ejecutivo</button>
+        <button class="tab-btn" data-tab="optica">2. Salud Óptica</button>
+        <button class="tab-btn" data-tab="fallas">3. Fallas y Masivas</button>
+        <button class="tab-btn" data-tab="saturacion">4. Saturación OLT</button>
+        <button class="tab-btn" data-tab="auditoria">5. Auditoría BD</button>
+        <button class="tab-btn" data-tab="comercial">6. Comercial y Zonas</button>
+        <button class="tab-btn" data-tab="comparador">7. Comparador (Ayer vs Hoy)</button>
+        <button class="tab-btn" data-tab="buscador">8. Buscador Global</button>
+      </nav>
+
+      <!-- =================================================================== -->
+      <!-- TAB 1: RESUMEN EJECUTIVO                                            -->
+      <!-- =================================================================== -->
+      <section id="tab-resumen" class="tab-panel">
+        <div class="card-header" style="margin-bottom:12px;">
+          <div>
+            <div class="card-title" id="resumen-title">Resumen Ejecutivo</div>
+            <div class="card-sub" id="resumen-subtitle">Comparativa automática respecto a la carga anterior</div>
+          </div>
+          <button id="btn-copy-wa" class="btn btn-success">📋 Copiar Resumen WhatsApp</button>
+        </div>
+
+        <div class="kpi-grid" id="kpi-container"></div>
+
+        <!-- PANEL DESTACADO DE CLIENTES CRÍTICOS DESDE -27 dBm EN ADELANTE -->
+        <div id="home-crit-banner" class="card crit-banner"></div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Evolución Histórica de la OLT</div>
+              <span class="card-sub" id="hist-count-lbl">0 cargas</span>
+            </div>
+            <div id="svg-evolution-container" class="svg-chart-wrap"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Causas de Última Caída (lastDownCause)</div>
+              <span class="card-sub">Distribución actual</span>
+            </div>
+            <div id="causes-bars"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- TAB 2: SALUD ÓPTICA Y PLANTA EXTERNA                                -->
+      <!-- =================================================================== -->
+      <section id="tab-optica" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Umbrales Ópticos Configurables</div>
+              <div class="card-sub">Ajusta los rangos aceptables de Rx y Tx para recalcular críticos al instante</div>
+            </div>
+            <div class="flex-row">
+              <label class="text-muted" style="font-size:11.5px;">Rx Min: <input type="number" step="0.5" id="th-rx-min" class="input" style="width:72px;" value="-27"></label>
+              <label class="text-muted" style="font-size:11.5px;">Rx Max: <input type="number" step="0.5" id="th-rx-max" class="input" style="width:72px;" value="-8"></label>
+              <label class="text-muted" style="font-size:11.5px;">Tx Min: <input type="number" step="0.1" id="th-tx-min" class="input" style="width:68px;" value="0.5"></label>
+              <label class="text-muted" style="font-size:11.5px;">Tx Max: <input type="number" step="0.5" id="th-tx-max" class="input" style="width:68px;" value="5"></label>
+              <button id="btn-apply-th" class="btn btn-primary btn-sm">Aplicar</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">ONTs Críticas Fuera de Rango (<span id="cnt-opt-crit">0</span>)</div>
+              <div class="card-sub">Ordenadas de peor a mejor Rx (haz clic en cualquier fila para ver historial)</div>
+            </div>
+            <div class="flex-row">
+              <select id="opt-filter-type" class="select">
+                <option value="all">Todos los fuera de rango</option>
+                <option value="rx_low">Rx muy bajo (Atenuado ≤ umbral)</option>
+                <option value="rx_high">Rx muy alto (Saturado)</option>
+                <option value="tx_bad">Tx fuera de rango</option>
+              </select>
+              <input type="text" id="opt-search" class="input" placeholder="Buscar abonado, serial, cliente, FSP..." style="width:230px;" />
+              <button id="btn-export-opt" class="btn btn-sm">⬇ Exportar CSV</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Abonado</th>
+                  <th>Serial</th>
+                  <th>Cliente</th>
+                  <th>FSP</th>
+                  <th>Rx (dBm)</th>
+                  <th>Tx (dBm)</th>
+                  <th>Dist (m)</th>
+                  <th>Plan</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody id="opt-tbody"></tbody>
+            </table>
+          </div>
+          <div id="opt-more-wrap" class="text-center mt-2 hidden">
+            <button id="btn-opt-more" class="btn btn-sm">Mostrar 50 más</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Top 15 Peores Puertos PON (por Rx promedio)</div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>FSP</th><th>ONTs</th><th>Rx Prom</th><th>Rx Mín</th><th>Críticos</th></tr></thead>
+                <tbody id="worst-ports-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Top 15 Sectores / Urbanizaciones más Atenuados</div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Sector / Urbanización</th><th>ONTs</th><th>Rx Prom</th><th>Rx Mín</th><th>Críticos</th></tr></thead>
+                <tbody id="worst-sectors-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Top 30 Enlaces más Largos (Distancia vs Rx)</div>
+            <button id="btn-export-dist" class="btn btn-sm">⬇ Exportar CSV</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Abonado</th>
+                  <th>Serial</th>
+                  <th>Cliente</th>
+                  <th>FSP</th>
+                  <th>Distancia (m)</th>
+                  <th>Rx (dBm)</th>
+                  <th>Sector</th>
+                </tr>
+              </thead>
+              <tbody id="dist-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- TAB 3: FALLAS Y DETECTOR DE MASIVAS                                 -->
+      <!-- =================================================================== -->
+      <section id="tab-fallas" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🚨 Detector Automático de Fallas Masivas</div>
+              <div class="card-sub">Agrupa caídas simultáneas por Tarjeta (Slot) y Puerto PON (FSP). Haz clic en un evento para ver los abonados afectados.</div>
+            </div>
+            <div class="flex-row">
+              <label class="text-muted" style="font-size:12px;">Ventana:
+                <select id="massive-window" class="select">
+                  <option value="5">5 minutos</option>
+                  <option value="10" selected>10 minutos</option>
+                  <option value="30">30 minutos</option>
+                  <option value="60">60 minutos</option>
+                </select>
+              </label>
+              <label class="text-muted" style="font-size:12px;">Mín. ONTs:
+                <input type="number" id="massive-min" class="input" value="3" min="2" max="50" style="width:64px;" />
+              </label>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Alcance</th>
+                  <th>Ubicación</th>
+                  <th>Hora Inicio</th>
+                  <th>ONTs Afectadas</th>
+                  <th>Corporativos</th>
+                  <th>Tipo / Causa Predominante</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="massive-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Panel de afectados por masiva -->
+        <div id="massive-detail-card" class="card hidden" style="border-color: var(--red);">
+          <div class="card-header">
+            <div>
+              <div class="card-title" id="massive-detail-title">Afectados por Evento Masivo</div>
+              <div class="card-sub" id="massive-detail-sub"></div>
+            </div>
+            <div class="flex-row">
+              <button id="btn-export-massive" class="btn btn-sm">⬇ Exportar CSV</button>
+              <button id="btn-close-massive" class="btn btn-sm">Cerrar</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Abonado</th>
+                  <th>Serial</th>
+                  <th>Cliente</th>
+                  <th>FSP</th>
+                  <th>Plan</th>
+                  <th>Última Caída</th>
+                  <th>Causa</th>
+                </tr>
+              </thead>
+              <tbody id="massive-detail-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Equipos Actualmente OFFLINE (<span id="cnt-offline">0</span>)</div>
+            </div>
+            <div class="flex-row">
+              <select id="off-cause-filter" class="select"><option value="all">Todas las causas</option></select>
+              <input type="text" id="off-search" class="input" placeholder="Buscar abonado, serial, cliente, FSP..." style="width:230px;" />
+              <button id="btn-export-off" class="btn btn-sm">⬇ Exportar CSV</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Abonado</th>
+                  <th>Serial</th>
+                  <th>Cliente</th>
+                  <th>FSP</th>
+                  <th>Última Caída</th>
+                  <th>Causa</th>
+                  <th>Estatus BD</th>
+                </tr>
+              </thead>
+              <tbody id="off-tbody"></tbody>
+            </table>
+          </div>
+          <div id="off-more-wrap" class="text-center mt-2 hidden">
+            <button id="btn-off-more" class="btn btn-sm">Mostrar 50 más</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Fallas de Configuración / Mismatch (<span id="cnt-cfg">0</span>)</div>
+            <button id="btn-export-cfg" class="btn btn-sm">⬇ Exportar CSV</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Abonado</th>
+                  <th>Serial</th>
+                  <th>Cliente</th>
+                  <th>FSP</th>
+                  <th>configState</th>
+                  <th>matchState</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody id="cfg-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- TAB 4: SATURACIÓN OLT (MAPA DE CALOR)                               -->
+      <!-- =================================================================== -->
+      <section id="tab-saturacion" class="tab-panel hidden">
+        <div class="card" style="border-color: rgba(6, 182, 212, 0.35);">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🔥 Mapa de Calor de Ocupación OLT (Slot × Puerto 0–15)</div>
+              <div class="card-sub">Haz clic en cualquier puerto para inspeccionar todos sus abonados y potencias</div>
+            </div>
+          </div>
+
+          <div id="hm-summary" class="hm-summary-grid"></div>
+
+          <div class="hm-legend">
+            <span class="hm-leg-item"><span class="hm-swatch" style="background:linear-gradient(135deg,#059669,#10b981);"></span> 1–24 Óptimo</span>
+            <span class="hm-leg-item"><span class="hm-swatch" style="background:linear-gradient(135deg,#0284c7,#06b6d4);"></span> 25–39 Medio</span>
+            <span class="hm-leg-item"><span class="hm-swatch" style="background:linear-gradient(135deg,#ea580c,#f59e0b);"></span> 40–54 Alto</span>
+            <span class="hm-leg-item"><span class="hm-swatch" style="background:linear-gradient(135deg,#dc2626,#f43f5e);"></span> 55–63 Saturado</span>
+            <span class="hm-leg-item"><span class="hm-swatch" style="background:linear-gradient(135deg,#be123c,#d946ef);"></span> 64+ Crítico</span>
+            <span style="margin-left:auto; display:inline-flex; flex-wrap:wrap; gap:10px; align-items:center;">
+              <span><span class="hm-dot hm-dot-off" style="display:inline-block; vertical-align:middle; margin-right:4px;"></span>Offline</span>
+              <span><span class="hm-dot hm-dot-crit" style="display:inline-block; vertical-align:middle; margin-right:4px;"></span>Crítico Rx</span>
+              <span><span class="hm-dot hm-dot-corp" style="display:inline-block; vertical-align:middle; margin-right:4px;"></span>Corporativo</span>
+            </span>
+          </div>
+
+          <div id="heatmap-container" class="heatmap-grid"></div>
+        </div>
+
+        <div id="port-detail-card" class="card hidden" style="border-color: var(--cyan);">
+          <div class="card-header">
+            <div>
+              <div class="card-title" id="port-detail-title">Detalle de Puerto</div>
+              <div class="card-sub" id="port-detail-sub"></div>
+            </div>
+            <div class="flex-row">
+              <button id="btn-back-heatmap" class="btn btn-sm">↑ Subir al mapa</button>
+              <button id="btn-export-port" class="btn btn-sm">⬇ Exportar CSV del Puerto</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Abonado</th>
+                  <th>Serial</th>
+                  <th>Cliente</th>
+                  <th>Plan</th>
+                  <th>Rx (dBm)</th>
+                  <th>Tx (dBm)</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody id="port-detail-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- TAB 5: AUDITORÍA OLT VS BD                                          -->
+      <!-- =================================================================== -->
+      <section id="tab-auditoria" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <div class="subtabs" id="aud-subtabs" style="margin-bottom:0;">
+              <button class="subtab-btn active" data-aud="fantasma">👻 Equipos Fantasma (<span id="cnt-fantasma">0</span>)</button>
+              <button class="subtab-btn" data-aud="inconsistencias">⚠️ Inconsistencias BD (<span id="cnt-incon">0</span>)</button>
+              <button class="subtab-btn" data-aud="multi">👥 Clientes Multi-ONT (<span id="cnt-multi">0</span>)</button>
+            </div>
+            <button id="btn-export-aud" class="btn btn-sm">⬇ Exportar CSV</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead id="aud-thead"></thead>
+              <tbody id="aud-tbody"></tbody>
+            </table>
+          </div>
+          <div id="aud-more-wrap" class="text-center mt-2 hidden">
+            <button id="btn-aud-more" class="btn btn-sm">Mostrar 50 más</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- TAB 6: COMERCIAL Y ZONAS                                            -->
+      <!-- =================================================================== -->
+      <section id="tab-comercial" class="tab-panel hidden">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Distribución por Plan (Residencial vs Corporativo)</div>
+            </div>
+            <div id="plans-bars"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Ciudades y Top Sectores / Urbanizaciones</div>
+            </div>
+            <div id="cities-bars" style="margin-bottom:16px;"></div>
+            <div class="card-title" style="font-size:13px; margin-bottom:8px;">Top 12 Sectores</div>
+            <div id="sectors-bars"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Clientes Corporativos (Business / Premium) (<span id="cnt-corp">0</span>)</div>
+              <div class="card-sub">Prioridad alta de monitoreo y mantenimiento</div>
+            </div>
+            <button id="btn-export-corp" class="btn btn-sm">⬇ Exportar CSV</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Abonado</th>
+                  <th>Serial</th>
+                  <th>Cliente</th>
+                  <th>Plan</th>
+                  <th>FSP</th>
+                  <th>Rx (dBm)</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody id="corp-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- TAB 7: COMPARADOR HISTÓRICO (AYER VS HOY)                           -->
+      <!-- =================================================================== -->
+      <section id="tab-comparador" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Comparador Histórico (Ayer vs Hoy)</div>
+              <div class="card-sub">Detecta degradación óptica preventiva, altas, bajas, cambios de estado y cambios de plan</div>
+            </div>
+            <div class="flex-row">
+              <label class="text-muted" style="font-size:12px;">Base (A): <select id="cmp-base" class="select"></select></label>
+              <label class="text-muted" style="font-size:12px;">Actual (B): <select id="cmp-curr" class="select"></select></label>
+              <label class="text-muted" style="font-size:12px;">Degradación ≥ (dBm): <input type="number" step="0.5" id="cmp-deg-th" class="input" value="1.5" style="width:68px;" /></label>
+            </div>
+          </div>
+
+          <div id="cmp-empty-msg" class="text-center text-muted hidden" style="padding:28px;">
+            Necesitas al menos 2 cargas guardadas (por ejemplo Ayer y Hoy) para usar el comparador histórico.
+          </div>
+
+          <div id="cmp-content">
+            <div class="card-header" style="margin-top:8px;">
+              <div class="subtabs" id="cmp-subtabs" style="margin-bottom:0;">
+                <button class="subtab-btn active" data-cmp="degradacion">📉 Degradación Óptica (<span id="cnt-cmp-deg">0</span>)</button>
+                <button class="subtab-btn" data-cmp="altas">🟢 Nuevas Instalaciones (<span id="cnt-cmp-altas">0</span>)</button>
+                <button class="subtab-btn" data-cmp="bajas">🔴 Desaparecidos / Retirados (<span id="cnt-cmp-bajas">0</span>)</button>
+                <button class="subtab-btn" data-cmp="estados">🔄 Cambios de Estado (<span id="cnt-cmp-est">0</span>)</button>
+                <button class="subtab-btn" data-cmp="planes">📦 Cambios de Plan (<span id="cnt-cmp-plan">0</span>)</button>
+              </div>
+              <button id="btn-export-cmp" class="btn btn-sm">⬇ Exportar CSV</button>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead id="cmp-thead"></thead>
+                <tbody id="cmp-tbody"></tbody>
+              </table>
+            </div>
+            <div id="cmp-more-wrap" class="text-center mt-2 hidden">
+              <button id="btn-cmp-more" class="btn btn-sm">Mostrar 50 más</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- TAB 8: BUSCADOR GLOBAL                                              -->
+      <!-- =================================================================== -->
+      <section id="tab-buscador" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <input type="text" id="global-search" class="input" placeholder="🔍 Buscar por N° de Abonado, Serial, Nombre de Cliente, FSP (ej. 0/10/11) o Dirección/Sector..." style="flex:1; min-width:260px; padding:10px 14px; font-size:13.5px;" />
+            <span class="card-sub" id="search-info">Mostrando 0 resultados</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Abonado</th>
+                  <th>Serial</th>
+                  <th>Cliente</th>
+                  <th>FSP</th>
+                  <th>Estado</th>
+                  <th>Rx / Tx (dBm)</th>
+                  <th>Plan</th>
+                  <th>Ciudad / Sector</th>
+                </tr>
+              </thead>
+              <tbody id="search-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL: SUBIR CSV                                                        -->
+  <!-- ======================================================================= -->
+  <div id="modal-upload" class="modal-backdrop">
+    <div class="modal-box" style="max-width:520px;">
+      <div class="modal-header">
+        <div>
+          <div class="card-title">Subir Nuevo Listado CSV de OLT</div>
+          <div class="card-sub">Se guardará en el historial para comparar evolución</div>
+        </div>
+        <button class="btn btn-sm" onclick="closeModal('modal-upload')">✕</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <label class="card-sub" style="display:block; margin-bottom:4px;">Archivo CSV (FttxActiveDeviceHuaweiMonitoringOltUsage_*.csv)</label>
+          <input type="file" id="upload-file-input" accept=".csv,.txt" class="input" style="width:100%;" />
+        </div>
+        <div>
+          <label class="card-sub" style="display:block; margin-bottom:4px;">Etiqueta de la carga (ej. "Hoy - Mañana", "Ayer 29/12")</label>
+          <input type="text" id="upload-label-input" class="input" style="width:100%;" placeholder="Ej. Hoy - 30/12 14:00" />
+        </div>
+        <div>
+          <label class="card-sub" style="display:block; margin-bottom:4px;">Fecha y Hora de referencia</label>
+          <input type="datetime-local" id="upload-date-input" class="input" style="width:100%;" />
+        </div>
+        <div id="upload-status" class="card-sub" style="color:var(--cyan);"></div>
+        <div class="flex-row" style="justify-content:flex-end; margin-top:6px;">
+          <button class="btn" onclick="closeModal('modal-upload')">Cancelar</button>
+          <button id="btn-process-csv" class="btn btn-primary">Procesar y Guardar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL: DETALLE E HISTORIAL INDIVIDUAL DE ONT                            -->
+  <!-- ======================================================================= -->
+  <div id="modal-ont" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span id="m-ont-abonado" class="abonado-cell" style="font-size:16px; padding:4px 10px;">Abonado: —</span>
+            <h2 id="m-ont-cliente" style="font-size:17px; font-weight:800;">Cliente</h2>
+          </div>
+          <div id="m-ont-sub" class="card-sub mt-2">Serial • FSP</div>
+        </div>
+        <button class="btn btn-sm" onclick="closeModal('modal-ont')">✕ Cerrar</button>
+      </div>
+
+      <div id="m-ont-details" class="detail-grid"></div>
+
+      <div class="card-title" style="font-size:13.5px; margin-bottom:8px;">📈 Evolución Histórica de Potencia Rx (dBm)</div>
+      <div id="m-ont-chart" class="svg-chart-wrap" style="margin-bottom:14px;"></div>
+
+      <div class="card-title" style="font-size:13.5px; margin-bottom:8px;">Registro en Cargas Guardadas</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Carga</th><th>Estado</th><th>Rx (dBm)</th><th>Tx (dBm)</th><th>Plan</th><th>Última Caída / Causa</th></tr></thead>
+          <tbody id="m-ont-hist-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL: INSTALAR APP EN TELÉFONO O PC (PWA) Y DESCARGA DE KIT GITHUB     -->
+  <!-- ======================================================================= -->
+  <div id="modal-install" class="modal-backdrop">
+    <div class="modal-box" style="max-width:660px;">
+      <div class="modal-header">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div class="brand-icon" style="width:46px; height:46px;">
+            <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="sr-bg-m" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#0284c7" />
+                  <stop offset="55%" stop-color="#06b6d4" />
+                  <stop offset="100%" stop-color="#10b981" />
+                </linearGradient>
+              </defs>
+              <rect width="64" height="64" rx="14" fill="url(#sr-bg-m)" />
+              <path d="M18 22 A18 18 0 0 1 46 22" fill="none" stroke="#e0f2fe" stroke-width="2.6" stroke-linecap="round" opacity="0.9" />
+              <path d="M23.5 27 A11 11 0 0 1 40.5 27" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" />
+              <rect x="29.5" y="10" width="5" height="12" rx="1.6" fill="#ffffff" />
+              <rect x="26" y="13.5" width="12" height="5" rx="1.6" fill="#ffffff" />
+              <polyline points="8,44 19,44 24,33 30,52 36,29 41,44 56,44" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="9" cy="44" r="3.4" fill="#a7f3d0" stroke="#064e3b" stroke-width="1" />
+              <circle cx="55" cy="44" r="3.4" fill="#a7f3d0" stroke="#064e3b" stroke-width="1" />
+            </svg>
+          </div>
+          <div>
+            <div class="card-title" style="font-size:16px;">Instalar "Salud de la Red"</div>
+            <div class="card-sub">Úsala como aplicación independiente en tu teléfono o computadora</div>
+          </div>
+        </div>
+        <button class="btn btn-sm" onclick="closeModal('modal-install')">✕</button>
+      </div>
+
+      <div id="install-native-box" class="card hidden" style="border-color: var(--green); background: var(--green-soft); margin-bottom:12px;">
+        <div class="card-header" style="margin-bottom:0;">
+          <div>
+            <div class="card-title">✅ Instalación directa disponible</div>
+            <div class="card-sub" style="color:#d1fae5;">Tu navegador permite instalar Salud de la Red con un solo clic.</div>
+          </div>
+          <button id="btn-modal-native-install" class="btn btn-install">📲 Instalar ahora</button>
+        </div>
+      </div>
+
+      <div id="install-protocol-note" class="card hidden" style="border-color: var(--amber); background: var(--amber-soft); margin-bottom:12px; padding:10px 12px;">
+        <div style="font-size:12px; color:#fde68a;">
+          <strong>Nota técnica:</strong> Los navegadores habilitan el botón de instalación automática cuando la página se abre por <strong>HTTPS</strong> (GitHub Pages / Netlify) o <strong>localhost</strong>. Usa el botón inferior para descargar el <strong>Kit PWA (.zip)</strong> con los logos PNG, manifiesto y Service Worker listos para subir junto a <span class="mono">index.html</span>.
+        </div>
+      </div>
+
+      <div class="install-steps">
+        <div id="inst-card-android" class="install-card">
+          <h4>🤖 Android (Chrome / Edge)</h4>
+          <ol>
+            <li>Abre <strong>Salud de la Red</strong> en Google Chrome o Edge.</li>
+            <li>Toca el menú <strong>⋮</strong> (arriba a la derecha).</li>
+            <li>Selecciona <strong>"Instalar aplicación"</strong> o <strong>"Añadir a pantalla de inicio"</strong>.</li>
+            <li>Confirma tocando <strong>Instalar</strong>.</li>
+          </ol>
+        </div>
+
+        <div id="inst-card-ios" class="install-card">
+          <h4>🍎 iPhone / iPad (Safari)</h4>
+          <ol>
+            <li>Abre la app en el navegador <strong>Safari</strong>.</li>
+            <li>Toca el botón <strong>Compartir</strong> (cuadro con flecha hacia arriba).</li>
+            <li>Desliza y elige <strong>"Añadir a pantalla de inicio"</strong>.</li>
+            <li>Toca <strong>Añadir</strong> arriba a la derecha.</li>
+          </ol>
+        </div>
+
+        <div id="inst-card-pc" class="install-card">
+          <h4>💻 PC (Chrome / Edge)</h4>
+          <ol>
+            <li>Haz clic en el ícono de <strong>Instalar (⊕)</strong> en el lado derecho de la barra de direcciones.</li>
+            <li>O abre el menú <strong>⋮ → Guardar y compartir → Instalar página como app</strong>.</li>
+            <li>Se creará un acceso directo en tu Escritorio y menú Inicio.</li>
+          </ol>
+        </div>
+      </div>
+
+      <!-- KIT DESCARGABLE PARA GITHUB PAGES / NETLIFY -->
+      <div class="card" style="border-color: rgba(6, 182, 212, 0.35); background: rgba(6, 182, 212, 0.06); margin-top:12px; margin-bottom:0; padding:12px;">
+        <div class="card-header" style="margin-bottom:0;">
+          <div>
+            <div class="card-title" style="font-size:13px;">📦 Kit de archivos PWA para GitHub Pages / Netlify</div>
+            <div class="card-sub">Descarga un <span class="mono">.zip</span> listo con <span class="mono">manifest.webmanifest</span>, <span class="mono">sw.js</span>, <span class="mono">.nojekyll</span> y la carpeta <span class="mono">icons/</span> (<span class="mono">logo.svg</span>, <span class="mono">icon-192.png</span>, <span class="mono">icon-512.png</span>).</div>
+          </div>
+          <button id="btn-download-pwa-kit" class="btn btn-primary btn-sm">⬇ Descargar Kit PWA (.zip)</button>
+        </div>
+      </div>
+
+      <div class="flex-row" style="justify-content:flex-end; margin-top:12px;">
+        <button class="btn btn-primary" onclick="closeModal('modal-install')">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENEDOR DE TOASTS -->
+  <div id="toast-wrap" class="toast-wrap"></div>
+
+  <!-- ======================================================================= -->
+  <!-- JAVASCRIPT PURO (100% AUTOCONTENIDO - CERO DEPENDENCIAS)                -->
+  <!-- ======================================================================= -->
+  <script>
+    (function() {
+      'use strict';
+
+      // =======================================================================
+      // ESTADO GLOBAL
+      // =======================================================================
+      const DB_NAME = 'OltHuaweiFttxMonitorDB_v2';
+      const STORE_NAME = 'snapshots';
+      let storageMode = 'ram'; // 'indexeddb' | 'ram'
+      let dbInstance = null;
+
+      let snapshots = []; // Array ordenado cronológicamente por timestamp
+      let activeSnap = null;
+
+      const thresholds = { rxMin: -27, rxMax: -8, txMin: 0.5, txMax: 5 };
+
+      const uiState = {
+        optFiltered: [], optLimit: 50,
+        offFiltered: [], offLimit: 50,
+        cfgList: [],
+        distList: [],
+        massiveEvents: [], selectedMassiveRows: [],
+        selectedPortFsp: '', selectedPortRows: [],
+        audTab: 'fantasma', audData: { fantasma: [], inconsistencias: [], multi: [] }, audLimit: 50,
+        corpList: [],
+        cmpTab: 'degradacion', cmpData: { degradacion: [], altas: [], bajas: [], estados: [], planes: [] }, cmpLimit: 50
+      };
+
+      // =======================================================================
+      // UTILIDADES GENERALES
+      // =======================================================================
+      function $(id) { return document.getElementById(id); }
+
+      function showToast(msg, type = 'ok') {
+        const wrap = $('toast-wrap');
+        const el = document.createElement('div');
+        el.className = 'toast' + (type === 'err' ? ' err' : type === 'warn' ? ' warn' : '');
+        el.textContent = msg;
+        wrap.appendChild(el);
+        setTimeout(() => { el.remove(); }, 3400);
+      }
+
+      window.closeModal = function(id) {
+        const el = $(id);
+        if (el) el.classList.remove('open');
+      };
+
+      function openModal(id) {
+        const el = $(id);
+        if (el) el.classList.add('open');
+      }
+
+      function escHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function cleanAbonado(val) {
+        if (val === null || val === undefined) return '';
+        const s = String(val).trim();
+        if (!s || s === '-' || s.toLowerCase() === 'null' || s.toLowerCase() === 'nan') return '';
+        return s.replace(/\.0+$/, '');
+      }
+
+      function fmtAbonadoHtml(cid) {
+        const c = cleanAbonado(cid);
+        return c ? `<span class="abonado-cell">${escHtml(c)}</span>` : `<span class="text-muted">—</span>`;
+      }
+
+      function numOrNull(v) {
+        if (v === null || v === undefined || v === '' || v === '-') return null;
+        const n = parseFloat(String(v).replace(',', '.'));
+        return Number.isFinite(n) ? n : null;
+      }
+
+      function extractSector(addr) {
+        if (!addr) return 'Sin dirección';
+        const parts = String(addr).split(',').map(p => p.trim()).filter(Boolean);
+        if (parts.length >= 2 && parts[1].toLowerCase() !== 'null') return parts[1];
+        return parts[0] || 'Sin dirección';
+      }
+
+      function isCorporate(pkg) {
+        if (!pkg) return false;
+        const p = pkg.toLowerCase();
+        return p.includes('business') || p.includes('premium') || p.includes('corp');
+      }
+
+      function isOpticalBad(r) {
+        const rxBad = r.rx !== null && (r.rx <= thresholds.rxMin || r.rx > thresholds.rxMax);
+        const txBad = r.tx !== null && (r.tx < thresholds.txMin || r.tx > thresholds.txMax);
+        return rxBad || txBad;
+      }
+
+      function statusBadge(st) {
+        if (st === 'ONLINE') return '<span class="badge badge-green">ONLINE</span>';
+        if (st === 'OFFLINE') return '<span class="badge badge-red">OFFLINE</span>';
+        if (st === 'SUSPENDED') return '<span class="badge badge-amber">SUSPENDED</span>';
+        return `<span class="badge badge-gray">${escHtml(st || 'N/A')}</span>`;
+      }
+
+      function rxBadge(rx) {
+        if (rx === null) return '<span class="text-muted">—</span>';
+        const cls = (rx <= thresholds.rxMin || rx > thresholds.rxMax) ? 'badge-red' : (rx <= thresholds.rxMin + 2 ? 'badge-amber' : 'badge-green');
+        return `<span class="badge ${cls} mono">${rx.toFixed(2)}</span>`;
+      }
+
+      function txBadge(tx) {
+        if (tx === null) return '<span class="text-muted">—</span>';
+        const cls = (tx < thresholds.txMin || tx > thresholds.txMax) ? 'badge-red' : 'badge-cyan';
+        return `<span class="badge ${cls} mono">${tx.toFixed(2)}</span>`;
+      }
+
+      function emptyRow(cols, msg = 'Sin registros para mostrar') {
+        return `<tr><td colspan="${cols}" class="text-center text-muted" style="padding:18px;">${msg}</td></tr>`;
+      }
+
+      function copyToClipboard(text) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('Resumen copiado al portapapeles');
+        } catch (e) {
+          showToast('No se pudo copiar automáticamente', 'err');
+        }
+      }
+
+      function exportCSV(filename, headers, rows) {
+        const escapeCell = (v) => {
+          const s = v === null || v === undefined ? '' : String(v);
+          return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+        };
+        const lines = [headers.map(escapeCell).join(',')];
+        for (const row of rows) {
+          lines.push(row.map(escapeCell).join(','));
+        }
+        const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(`Archivo ${filename} descargado`);
+      }
+
+      // =======================================================================
+      // ALMACENAMIENTO SEGURO (INDEXEDDB CON FALLBACK AUTOMÁTICO A RAM)
+      // =======================================================================
+      function initStorage() {
+        return new Promise((resolve) => {
+          try {
+            if (!window.indexedDB) throw new Error('IndexedDB no disponible');
+            const req = window.indexedDB.open(DB_NAME, 1);
+            req.onupgradeneeded = (ev) => {
+              const db = ev.target.result;
+              if (!db.objectStoreNames.contains(STORE_NAME)) {
+                db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+              }
+            };
+            req.onsuccess = (ev) => {
+              dbInstance = ev.target.result;
+              storageMode = 'indexeddb';
+              updateStorageBadge();
+              resolve();
+            };
+            req.onerror = () => {
+              storageMode = 'ram';
+              updateStorageBadge();
+              resolve();
+            };
+          } catch (err) {
+            storageMode = 'ram';
+            updateStorageBadge();
+            resolve();
+          }
+        });
+      }
+
+      function updateStorageBadge() {
+        const el = $('storage-badge');
+        if (storageMode === 'indexeddb') {
+          el.className = 'storage-pill';
+          el.textContent = '● Guardado: IndexedDB Local';
+        } else {
+          el.className = 'storage-pill ram';
+          el.textContent = '● Guardado: Memoria (RAM)';
+        }
+      }
+
+      function loadAllSnapshots() {
+        return new Promise((resolve) => {
+          if (storageMode !== 'indexeddb' || !dbInstance) {
+            return resolve(snapshots);
+          }
+          try {
+            const tx = dbInstance.transaction(STORE_NAME, 'readonly');
+            const store = tx.objectStore(STORE_NAME);
+            const req = store.getAll();
+            req.onsuccess = () => {
+              const list = Array.isArray(req.result) ? req.result : [];
+              list.sort((a, b) => a.timestamp - b.timestamp);
+              resolve(list);
+            };
+            req.onerror = () => resolve(snapshots);
+          } catch (e) {
+            resolve(snapshots);
+          }
+        });
+      }
+
+      function saveSnapshotToStorage(snap) {
+        return new Promise((resolve) => {
+          const idx = snapshots.findIndex(s => s.id === snap.id);
+          if (idx >= 0) snapshots[idx] = snap;
+          else snapshots.push(snap);
+          snapshots.sort((a, b) => a.timestamp - b.timestamp);
+
+          if (storageMode !== 'indexeddb' || !dbInstance) return resolve();
+          try {
+            const tx = dbInstance.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).put(snap);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          } catch (e) {
+            resolve();
+          }
+        });
+      }
+
+      function deleteSnapshotFromStorage(id) {
+        return new Promise((resolve) => {
+          snapshots = snapshots.filter(s => s.id !== id);
+          if (storageMode !== 'indexeddb' || !dbInstance) return resolve();
+          try {
+            const tx = dbInstance.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).delete(id);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          } catch (e) {
+            resolve();
+          }
+        });
+      }
+
+      // =======================================================================
+      // PARSER CSV RFC-4180 (PURO, RÁPIDO, SOPORTA COMILLAS Y AUTO-DELIMITADOR)
+      // =======================================================================
+      function parseCSVText(text) {
+        if (!text) return [];
+        if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+
+        const firstNewline = text.indexOf('\n');
+        const headerLine = firstNewline >= 0 ? text.slice(0, firstNewline) : text;
+        const commas = (headerLine.match(/,/g) || []).length;
+        const semis = (headerLine.match(/;/g) || []).length;
+        const delim = semis > commas ? ';' : ',';
+
+        const rows = [];
+        let row = [];
+        let field = '';
+        let inQuotes = false;
+        const len = text.length;
+
+        for (let i = 0; i < len; i++) {
+          const ch = text[i];
+          if (inQuotes) {
+            if (ch === '"') {
+              if (i + 1 < len && text[i + 1] === '"') {
+                field += '"';
+                i++;
+              } else {
+                inQuotes = false;
+              }
+            } else {
+              field += ch;
+            }
+          } else {
+            if (ch === '"') {
+              inQuotes = true;
+            } else if (ch === delim) {
+              row.push(field);
+              field = '';
+            } else if (ch === '\r') {
+              if (i + 1 < len && text[i + 1] === '\n') i++;
+              row.push(field);
+              if (row.length > 1 || row[0] !== '') rows.push(row);
+              row = [];
+              field = '';
+            } else if (ch === '\n') {
+              row.push(field);
+              if (row.length > 1 || row[0] !== '') rows.push(row);
+              row = [];
+              field = '';
+            } else {
+              field += ch;
+            }
+          }
+        }
+        if (field.length > 0 || row.length > 0) {
+          row.push(field);
+          if (row.length > 1 || row[0] !== '') rows.push(row);
+        }
+        return rows;
+      }
+
+      function buildSnapshotFromCSV(csvText, label, timestamp) {
+        const matrix = parseCSVText(csvText);
+        if (matrix.length < 2) throw new Error('El archivo CSV no contiene suficientes filas.');
+
+        const headers = matrix[0].map(h => h.trim());
+        const idx = {};
+        headers.forEach((h, i) => { idx[h] = i; });
+
+        const get = (arr, key) => {
+          const i = idx[key];
+          return (i !== undefined && i < arr.length) ? arr[i].trim() : '';
+        };
+
+        const rows = [];
+        let oltName = 'OLT Huawei';
+
+        for (let r = 1; r < matrix.length; r++) {
+          const arr = matrix[r];
+          const sn = get(arr, 'serialNumber') || get(arr, 'dbSerialNumber');
+          if (!sn) continue;
+
+          const olt = get(arr, 'requestedOlt') || get(arr, 'dbOlt');
+          if (olt && oltName === 'OLT Huawei') oltName = olt;
+
+          const slot = get(arr, 'slotId');
+          const port = get(arr, 'portId');
+          const fsp = get(arr, 'fsp') || (slot !== '' && port !== '' ? `0/${slot}/${port}` : '');
+
+          const addr = get(arr, 'dbTerminalNodeAddress');
+          const st = (get(arr, 'generalStatus') || '').toUpperCase();
+          const rx = numOrNull(get(arr, 'rxInDbm'));
+          const tx = numOrNull(get(arr, 'txInDbm'));
+          const dist = numOrNull(get(arr, 'distance'));
+
+          rows.push({
+            sn,
+            cid: cleanAbonado(get(arr, 'dbClientIdentifier')),
+            cl: get(arr, 'dbClientName'),
+            onu: get(arr, 'dbOnuId'),
+            fsp,
+            slot: slot !== '' ? parseInt(slot, 10) : (fsp.split('/')[1] ? parseInt(fsp.split('/')[1], 10) : -1),
+            port: port !== '' ? parseInt(port, 10) : (fsp.split('/')[2] ? parseInt(fsp.split('/')[2], 10) : -1),
+            st: st || 'UNKNOWN',
+            rs: (get(arr, 'runState') || '').toLowerCase(),
+            cf: (get(arr, 'controlFlag') || '').toLowerCase(),
+            cs: (get(arr, 'configState') || '').toLowerCase(),
+            ms: (get(arr, 'matchState') || '').toLowerCase(),
+            dbs: get(arr, 'statusName'),
+            prov: get(arr, 'isProvisioned').toLowerCase(),
+            rx, tx, dist,
+            pkg: get(arr, 'dbPackage'),
+            city: get(arr, 'dbCity'),
+            addr,
+            sec: extractSector(addr),
+            ldt: get(arr, 'lastDownTime'),
+            lut: get(arr, 'lastUpTime'),
+            ldc: get(arr, 'lastDownCause') || get(arr, 'offlineRootCause') || 'Sin causa'
+          });
+        }
+
+        if (!rows.length) throw new Error('No se encontraron registros válidos con serialNumber.');
+
+        return {
+          id: 'snap_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+          label: label || new Date(timestamp).toLocaleString(),
+          timestamp: timestamp || Date.now(),
+          oltName,
+          rows
+        };
+      }
+
+      function computeStats(snap) {
+        let online = 0, offline = 0, suspended = 0, optCrit = 0, rxCount = 0, rxSum = 0, ghost = 0;
+        let critRxLow = 0, critBand1 = 0, critBand2 = 0, critBand3 = 0;
+        const rMin = thresholds.rxMin;
+
+        for (const r of snap.rows) {
+          if (r.st === 'ONLINE') online++;
+          else if (r.st === 'OFFLINE') offline++;
+          else if (r.st === 'SUSPENDED') suspended++;
+          if (r.rx !== null) {
+            rxCount++;
+            rxSum += r.rx;
+            if (r.rx <= rMin) {
+              critRxLow++;
+              if (r.rx > rMin - 1) critBand1++;
+              else if (r.rx > rMin - 3) critBand2++;
+              else critBand3++;
+            }
+          }
+          if (isOpticalBad(r)) optCrit++;
+          if (!r.onu && !r.cl) ghost++;
+        }
+
+        const total = snap.rows.length;
+        const healthPct = rxCount > 0 ? +(((rxCount - optCrit) * 100) / rxCount).toFixed(1) : 100;
+        const rxAvg = rxCount > 0 ? +(rxSum / rxCount).toFixed(2) : null;
+
+        return {
+          total, online, offline, suspended, optCrit, healthPct, rxAvg, ghost,
+          rxCount, critRxLow, critBand1, critBand2, critBand3
+        };
+      }
+
+      // =======================================================================
+      // RENDERIZADO PRINCIPAL
+      // =======================================================================
+      function renderAll() {
+        const hasSnaps = snapshots.length > 0;
+        $('welcome-screen').classList.toggle('hidden', hasSnaps);
+        $('dashboard-app').classList.toggle('hidden', !hasSnaps);
+        $('snapshot-select').classList.toggle('hidden', !hasSnaps);
+        $('btn-del-snap').classList.toggle('hidden', !hasSnaps);
+
+        if (!hasSnaps) {
+          $('hdr-olt-name').textContent = 'Sin datos cargados';
+          activeSnap = null;
+          return;
+        }
+
+        if (!activeSnap || !snapshots.some(s => s.id === activeSnap.id)) {
+          activeSnap = snapshots[snapshots.length - 1];
+        }
+
+        const sel = $('snapshot-select');
+        sel.innerHTML = snapshots.map(s =>
+          `<option value="${escHtml(s.id)}" ${s.id === activeSnap.id ? 'selected' : ''}>${escHtml(s.label)} (${s.rows.length})</option>`
+        ).join('');
+
+        $('hdr-olt-name').textContent = `${activeSnap.oltName} • ${activeSnap.rows.length.toLocaleString()} ONTs`;
+
+        renderResumen();
+        renderOptica();
+        renderFallas();
+        renderSaturacion();
+        renderAuditoria();
+        renderComercial();
+        renderComparadorSelectors();
+        renderComparador();
+        renderBuscador();
+      }
+
+      // =======================================================================
+      // TAB 1: RESUMEN EJECUTIVO Y GRÁFICA SVG HISTÓRICA
+      // =======================================================================
+      function renderResumen() {
+        const currStats = computeStats(activeSnap);
+        const currIdx = snapshots.findIndex(s => s.id === activeSnap.id);
+        const prevSnap = currIdx > 0 ? snapshots[currIdx - 1] : null;
+        const prevStats = prevSnap ? computeStats(prevSnap) : null;
+
+        $('resumen-title').textContent = `Resumen Ejecutivo — ${activeSnap.label}`;
+        $('resumen-subtitle').textContent = prevSnap
+          ? `Comparado contra carga anterior: ${prevSnap.label}`
+          : 'Primera carga registrada (sube otra fecha para ver variaciones)';
+
+        const makeDelta = (curr, prev, goodWhenUp = true, suffix = '') => {
+          if (prev === null || prev === undefined) return '';
+          const diff = +(curr - prev).toFixed(1);
+          if (diff === 0) return '<span class="delta neutral">= 0</span>';
+          const sign = diff > 0 ? '+' : '';
+          const isGood = goodWhenUp ? diff > 0 : diff < 0;
+          return `<span class="delta ${isGood ? 'up-good' : 'up-bad'}">${sign}${diff}${suffix}</span>`;
+        };
+
+        const kpis = [
+          {
+            cls: '',
+            label: 'Total ONTs',
+            val: currStats.total.toLocaleString(),
+            meta: `Rx prom: ${currStats.rxAvg !== null ? currStats.rxAvg + ' dBm' : '—'} ` + makeDelta(currStats.total, prevStats ? prevStats.total : null, true)
+          },
+          {
+            cls: 'green',
+            label: 'ONLINE',
+            val: currStats.online.toLocaleString(),
+            meta: `${((currStats.online * 100) / Math.max(1, currStats.total)).toFixed(1)}% ` + makeDelta(currStats.online, prevStats ? prevStats.online : null, true)
+          },
+          {
+            cls: 'red',
+            label: 'OFFLINE',
+            val: currStats.offline.toLocaleString(),
+            meta: `${((currStats.offline * 100) / Math.max(1, currStats.total)).toFixed(1)}% ` + makeDelta(currStats.offline, prevStats ? prevStats.offline : null, false)
+          },
+          {
+            cls: 'amber',
+            label: 'SUSPENDED',
+            val: currStats.suspended.toLocaleString(),
+            meta: `${((currStats.suspended * 100) / Math.max(1, currStats.total)).toFixed(1)}% ` + makeDelta(currStats.suspended, prevStats ? prevStats.suspended : null, false)
+          },
+          {
+            cls: currStats.optCrit > 0 ? 'red' : 'green',
+            label: 'Salud Óptica',
+            val: `${currStats.healthPct}%`,
+            meta: `${currStats.optCrit} fuera de rango ` + makeDelta(currStats.optCrit, prevStats ? prevStats.optCrit : null, false)
+          },
+          {
+            cls: currStats.critRxLow > 0 ? 'red clickable-kpi' : 'green clickable-kpi',
+            attrs: 'data-go-crit-rx="1" title="Haz clic para ver el listado de clientes críticos"',
+            label: `Críticos Rx (≤ ${thresholds.rxMin} dBm)`,
+            val: currStats.critRxLow.toLocaleString(),
+            meta: `${((currStats.critRxLow * 100) / Math.max(1, currStats.rxCount)).toFixed(1)}% con lectura ` + makeDelta(currStats.critRxLow, prevStats ? prevStats.critRxLow : null, false)
+          },
+          {
+            cls: 'purple',
+            label: 'Equipos Fantasma',
+            val: currStats.ghost.toLocaleString(),
+            meta: `Sin registro en BD ` + makeDelta(currStats.ghost, prevStats ? prevStats.ghost : null, false)
+          }
+        ];
+
+        $('kpi-container').innerHTML = kpis.map(k => `
+          <div class="kpi-card ${k.cls}" ${k.attrs || ''}>
+            <div class="kpi-label">${k.label}</div>
+            <div class="kpi-value">${k.val}</div>
+            <div class="kpi-meta">${k.meta}</div>
+          </div>
+        `).join('');
+
+        const rMin = thresholds.rxMin;
+        const pctCritRx = ((currStats.critRxLow * 100) / Math.max(1, currStats.rxCount)).toFixed(1);
+        $('home-crit-banner').innerHTML = `
+          <div class="card-header" style="margin-bottom:4px;">
+            <div>
+              <div class="card-title">⚠️ Clientes Críticos por Atenuación (de ${rMin} dBm en adelante): <span style="color:#fb7185; font-size:18px;" class="mono">${currStats.critRxLow.toLocaleString()}</span> <span class="badge badge-red">${pctCritRx}%</span></div>
+              <div class="card-sub">ONTs con potencia óptica Rx ≤ ${rMin} dBm (de ${currStats.rxCount.toLocaleString()} equipos con lectura óptica activa)</div>
+            </div>
+            <div class="flex-row">
+              <button class="btn btn-danger btn-sm" data-go-crit-rx="1">🔍 Ver listado crítico</button>
+              <button class="btn btn-sm" data-export-home-crit="1">⬇ Exportar CSV Críticos</button>
+            </div>
+          </div>
+          <div class="crit-pills">
+            <span class="crit-pill"><span class="badge badge-amber mono">${rMin} a ${rMin - 1} dBm</span> <strong>${currStats.critBand1.toLocaleString()}</strong> clientes</span>
+            <span class="crit-pill"><span class="badge badge-red mono">${rMin - 1} a ${rMin - 3} dBm</span> <strong>${currStats.critBand2.toLocaleString()}</strong> clientes</span>
+            <span class="crit-pill"><span class="badge badge-purple mono">≤ ${rMin - 3} dBm (Severo)</span> <strong>${currStats.critBand3.toLocaleString()}</strong> clientes</span>
+          </div>
+        `;
+
+        $('hist-count-lbl').textContent = `${snapshots.length} carga${snapshots.length === 1 ? '' : 's'}`;
+        renderEvolutionSVG();
+
+        const causeMap = {};
+        for (const r of activeSnap.rows) {
+          const c = (r.ldc && r.ldc !== '-') ? r.ldc : 'Sin causa / -';
+          causeMap[c] = (causeMap[c] || 0) + 1;
+        }
+        const causes = Object.entries(causeMap).sort((a, b) => b[1] - a[1]).slice(0, 8);
+        const maxCause = causes.length ? causes[0][1] : 1;
+        const colors = ['#f43f5e', '#f59e0b', '#06b6d4', '#a855f7', '#10b981', '#3b82f6', '#ec4899', '#64748b'];
+
+        $('causes-bars').innerHTML = causes.map(([name, cnt], idx) => {
+          const pct = ((cnt * 100) / Math.max(1, activeSnap.rows.length)).toFixed(1);
+          const w = Math.max(3, (cnt * 100) / maxCause);
+          return `
+            <div class="bar-row">
+              <div class="bar-label">
+                <span>${escHtml(name)}</span>
+                <span class="mono">${cnt.toLocaleString()} (${pct}%)</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill" style="width:${w}%; background:${colors[idx % colors.length]};"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderEvolutionSVG() {
+        const container = $('svg-evolution-container');
+        if (!snapshots.length) {
+          container.innerHTML = '<div class="text-center text-muted" style="padding:24px;">Sin datos históricos</div>';
+          return;
+        }
+
+        const data = snapshots.map(s => ({ label: s.label, ...computeStats(s) }));
+        const W = 540, H = 200, padL = 44, padR = 18, padT = 18, padB = 34;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+
+        const maxY = Math.max(10, ...data.map(d => Math.max(d.online, d.offline, d.optCrit)));
+        const xFor = (i) => data.length === 1 ? padL + plotW / 2 : padL + (i * plotW) / (data.length - 1);
+        const yFor = (v) => padT + plotH - (v / maxY) * plotH;
+
+        const series = [
+          { key: 'online', name: 'ONLINE', color: '#10b981' },
+          { key: 'offline', name: 'OFFLINE', color: '#f43f5e' },
+          { key: 'optCrit', name: 'Críticas Rx/Tx', color: '#f59e0b' }
+        ];
+
+        let gridLines = '';
+        for (let g = 0; g <= 4; g++) {
+          const val = Math.round((maxY * g) / 4);
+          const y = yFor(val);
+          gridLines += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#1e293b" stroke-dasharray="3,3" />`;
+          gridLines += `<text x="${padL - 6}" y="${y + 4}" fill="#94a3b8" font-size="10" text-anchor="end">${val}</text>`;
+        }
+
+        let paths = '';
+        for (const s of series) {
+          const pts = data.map((d, i) => `${xFor(i).toFixed(1)},${yFor(d[s.key]).toFixed(1)}`);
+          if (data.length > 1) {
+            paths += `<polyline fill="none" stroke="${s.color}" stroke-width="2.5" points="${pts.join(' ')}" />`;
+          }
+          data.forEach((d, i) => {
+            paths += `<circle cx="${xFor(i).toFixed(1)}" cy="${yFor(d[s.key]).toFixed(1)}" r="4" fill="${s.color}"><title>${escHtml(d.label)} - ${s.name}: ${d[s.key]}</title></circle>`;
+          });
+        }
+
+        let xLabels = '';
+        data.forEach((d, i) => {
+          const shortLbl = d.label.length > 12 ? d.label.slice(0, 12) + '…' : d.label;
+          xLabels += `<text x="${xFor(i).toFixed(1)}" y="${H - 10}" fill="#94a3b8" font-size="10" text-anchor="middle">${escHtml(shortLbl)}</text>`;
+        });
+
+        container.innerHTML = `
+          <svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;">
+            ${gridLines}
+            ${paths}
+            ${xLabels}
+          </svg>
+          <div class="svg-legend">
+            ${series.map(s => `<span><span class="legend-dot" style="background:${s.color};"></span>${s.name}</span>`).join('')}
+          </div>
+        `;
+      }
+
+      // =======================================================================
+      // TAB 2: SALUD ÓPTICA Y PLANTA EXTERNA
+      // =======================================================================
+      function renderOptica() {
+        const filterType = $('opt-filter-type').value;
+        const q = ($('opt-search').value || '').trim().toLowerCase();
+
+        const list = activeSnap.rows.filter(r => {
+          const rxLow = r.rx !== null && r.rx <= thresholds.rxMin;
+          const rxHigh = r.rx !== null && r.rx > thresholds.rxMax;
+          const txBad = r.tx !== null && (r.tx < thresholds.txMin || r.tx > thresholds.txMax);
+          if (filterType === 'rx_low' && !rxLow) return false;
+          if (filterType === 'rx_high' && !rxHigh) return false;
+          if (filterType === 'tx_bad' && !txBad) return false;
+          if (filterType === 'all' && !(rxLow || rxHigh || txBad)) return false;
+
+          if (q) {
+            const hay = `${r.cid} ${r.sn} ${r.cl} ${r.fsp} ${r.sec}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        list.sort((a, b) => (a.rx ?? 99) - (b.rx ?? 99));
+        uiState.optFiltered = list;
+        $('cnt-opt-crit').textContent = list.length.toLocaleString();
+
+        drawOptTable();
+        renderWorstGroups();
+        renderLongestLinks();
+      }
+
+      function drawOptTable() {
+        const rows = uiState.optFiltered.slice(0, uiState.optLimit);
+        $('opt-tbody').innerHTML = rows.length ? rows.map(r => `
+          <tr class="clickable" data-sn="${escHtml(r.sn)}">
+            <td>${fmtAbonadoHtml(r.cid)}</td>
+            <td class="serial-cell">${escHtml(r.sn)}</td>
+            <td>${escHtml(r.cl || 'Sin nombre')}</td>
+            <td class="mono">${escHtml(r.fsp)}</td>
+            <td>${rxBadge(r.rx)}</td>
+            <td>${txBadge(r.tx)}</td>
+            <td class="mono">${r.dist !== null ? r.dist : '—'}</td>
+            <td>${escHtml(r.pkg || '—')}</td>
+            <td>${statusBadge(r.st)}</td>
+          </tr>
+        `).join('') : emptyRow(9, 'No hay ONTs fuera de rango con los filtros actuales.');
+
+        $('opt-more-wrap').classList.toggle('hidden', uiState.optFiltered.length <= uiState.optLimit);
+      }
+
+      function renderWorstGroups() {
+        const byPort = {};
+        const bySec = {};
+
+        for (const r of activeSnap.rows) {
+          if (r.rx === null) continue;
+          const bad = isOpticalBad(r) ? 1 : 0;
+
+          if (r.fsp) {
+            if (!byPort[r.fsp]) byPort[r.fsp] = { sum: 0, cnt: 0, min: r.rx, crit: 0 };
+            const p = byPort[r.fsp];
+            p.sum += r.rx; p.cnt++; p.crit += bad;
+            if (r.rx < p.min) p.min = r.rx;
+          }
+
+          if (r.sec && r.sec !== 'Sin dirección') {
+            if (!bySec[r.sec]) bySec[r.sec] = { sum: 0, cnt: 0, min: r.rx, crit: 0 };
+            const s = bySec[r.sec];
+            s.sum += r.rx; s.cnt++; s.crit += bad;
+            if (r.rx < s.min) s.min = r.rx;
+          }
+        }
+
+        const worstPorts = Object.entries(byPort)
+          .map(([k, v]) => ({ k, cnt: v.cnt, avg: v.sum / v.cnt, min: v.min, crit: v.crit }))
+          .filter(x => x.cnt >= 2)
+          .sort((a, b) => a.avg - b.avg)
+          .slice(0, 15);
+
+        $('worst-ports-tbody').innerHTML = worstPorts.length ? worstPorts.map(p => `
+          <tr>
+            <td class="mono" style="color:var(--cyan); font-weight:700;">${escHtml(p.k)}</td>
+            <td class="mono">${p.cnt}</td>
+            <td>${rxBadge(p.avg)}</td>
+            <td>${rxBadge(p.min)}</td>
+            <td><span class="badge ${p.crit > 0 ? 'badge-red' : 'badge-gray'}">${p.crit}</span></td>
+          </tr>
+        `).join('') : emptyRow(5);
+
+        const worstSecs = Object.entries(bySec)
+          .map(([k, v]) => ({ k, cnt: v.cnt, avg: v.sum / v.cnt, min: v.min, crit: v.crit }))
+          .filter(x => x.cnt >= 3)
+          .sort((a, b) => a.avg - b.avg)
+          .slice(0, 15);
+
+        $('worst-sectors-tbody').innerHTML = worstSecs.length ? worstSecs.map(s => `
+          <tr>
+            <td>${escHtml(s.k)}</td>
+            <td class="mono">${s.cnt}</td>
+            <td>${rxBadge(s.avg)}</td>
+            <td>${rxBadge(s.min)}</td>
+            <td><span class="badge ${s.crit > 0 ? 'badge-red' : 'badge-gray'}">${s.crit}</span></td>
+          </tr>
+        `).join('') : emptyRow(5);
+      }
+
+      function renderLongestLinks() {
+        const list = activeSnap.rows
+          .filter(r => r.dist !== null && r.dist > 0)
+          .sort((a, b) => b.dist - a.dist)
+          .slice(0, 30);
+        uiState.distList = list;
+
+        $('dist-tbody').innerHTML = list.length ? list.map(r => `
+          <tr class="clickable" data-sn="${escHtml(r.sn)}">
+            <td>${fmtAbonadoHtml(r.cid)}</td>
+            <td class="serial-cell">${escHtml(r.sn)}</td>
+            <td>${escHtml(r.cl || 'Sin nombre')}</td>
+            <td class="mono">${escHtml(r.fsp)}</td>
+            <td class="mono" style="font-weight:700; color:var(--cyan);">${r.dist.toLocaleString()} m</td>
+            <td>${rxBadge(r.rx)}</td>
+            <td>${escHtml(r.sec)}</td>
+          </tr>
+        `).join('') : emptyRow(7);
+      }
+
+      // =======================================================================
+      // TAB 3: FALLAS Y DETECTOR DE MASIVAS
+      // =======================================================================
+      function parseDateMs(str) {
+        if (!str || str === '-') return null;
+        const t = Date.parse(str.replace(' ', 'T'));
+        return Number.isFinite(t) ? t : null;
+      }
+
+      function renderFallas() {
+        renderMassiveDetector();
+        renderOfflineTable();
+        renderConfigFailures();
+      }
+
+      function renderMassiveDetector() {
+        const winMin = parseInt($('massive-window').value, 10) || 10;
+        const minOnts = parseInt($('massive-min').value, 10) || 3;
+        const winMs = winMin * 60 * 1000;
+
+        const withTime = activeSnap.rows
+          .filter(r => r.st !== 'SUSPENDED')
+          .map(r => ({ r, ts: parseDateMs(r.ldt) }))
+          .filter(x => x.ts !== null);
+
+        const events = [];
+
+        const detectInGroup = (scopeLabel, groupMap) => {
+          for (const [loc, items] of Object.entries(groupMap)) {
+            if (items.length < minOnts) continue;
+            items.sort((a, b) => a.ts - b.ts);
+
+            let i = 0;
+            while (i < items.length) {
+              let j = i;
+              while (j + 1 < items.length && (items[j + 1].ts - items[i].ts) <= winMs) {
+                j++;
+              }
+              const cluster = items.slice(i, j + 1);
+              if (cluster.length >= minOnts) {
+                const causeCounts = {};
+                let corpCount = 0;
+                let offlineNow = 0;
+                cluster.forEach(c => {
+                  const k = c.r.ldc || 'Desconocida';
+                  causeCounts[k] = (causeCounts[k] || 0) + 1;
+                  if (isCorporate(c.r.pkg)) corpCount++;
+                  if (c.r.st === 'OFFLINE') offlineNow++;
+                });
+                const topCause = Object.entries(causeCounts).sort((a, b) => b[1] - a[1])[0][0];
+                const isPower = topCause.toLowerCase().includes('dying-gasp');
+                events.push({
+                  scope: scopeLabel,
+                  loc,
+                  startStr: cluster[0].r.ldt,
+                  startTs: cluster[0].ts,
+                  count: cluster.length,
+                  offlineNow,
+                  corpCount,
+                  topCause,
+                  kind: isPower ? '⚡ Eléctrica' : '✂️ Fibra / Red',
+                  rows: cluster.map(c => c.r)
+                });
+                i = j + 1;
+              } else {
+                i++;
+              }
+            }
+          }
+        };
+
+        const byFsp = {};
+        const bySlot = {};
+        for (const item of withTime) {
+          if (item.r.fsp) {
+            if (!byFsp[item.r.fsp]) byFsp[item.r.fsp] = [];
+            byFsp[item.r.fsp].push(item);
+          }
+          if (item.r.slot >= 0) {
+            const sk = `Slot 0/${item.r.slot}`;
+            if (!bySlot[sk]) bySlot[sk] = [];
+            bySlot[sk].push(item);
+          }
+        }
+
+        detectInGroup('Puerto PON', byFsp);
+        detectInGroup('Tarjeta GPON', bySlot);
+
+        events.sort((a, b) => b.offlineNow - a.offlineNow || b.count - a.count || b.startTs - a.startTs);
+        uiState.massiveEvents = events.slice(0, 60);
+
+        $('massive-tbody').innerHTML = uiState.massiveEvents.length ? uiState.massiveEvents.map((ev, idx) => `
+          <tr>
+            <td><span class="badge ${ev.scope === 'Tarjeta GPON' ? 'badge-purple' : 'badge-cyan'}">${ev.scope}</span></td>
+            <td class="mono" style="font-weight:700;">${escHtml(ev.loc)}</td>
+            <td class="mono">${escHtml(ev.startStr)}</td>
+            <td>
+              <span class="badge badge-red">${ev.count} ONTs</span>
+              ${ev.offlineNow > 0 ? `<span class="badge badge-amber" style="margin-left:4px;">${ev.offlineNow} offline hoy</span>` : ''}
+            </td>
+            <td>${ev.corpCount > 0 ? `<span class="badge badge-purple">${ev.corpCount} Corp</span>` : '<span class="text-muted">0</span>'}</td>
+            <td>${ev.kind} <span class="text-muted">(${escHtml(ev.topCause)})</span></td>
+            <td><button class="btn btn-sm btn-primary" data-massive-idx="${idx}">Ver Abonados</button></td>
+          </tr>
+        `).join('') : emptyRow(7, 'No se detectaron eventos masivos con los parámetros seleccionados.');
+      }
+
+      function showMassiveDetail(idx) {
+        const ev = uiState.massiveEvents[idx];
+        if (!ev) return;
+        uiState.selectedMassiveRows = ev.rows;
+        $('massive-detail-title').textContent = `Afectados: ${ev.scope} ${ev.loc} (${ev.count} ONTs)`;
+        $('massive-detail-sub').textContent = `Inicio: ${ev.startStr} • ${ev.kind} (${ev.topCause})`;
+        $('massive-detail-tbody').innerHTML = ev.rows.map(r => `
+          <tr class="clickable" data-sn="${escHtml(r.sn)}">
+            <td>${fmtAbonadoHtml(r.cid)}</td>
+            <td class="serial-cell">${escHtml(r.sn)}</td>
+            <td>${escHtml(r.cl || 'Sin nombre')}</td>
+            <td class="mono">${escHtml(r.fsp)}</td>
+            <td>${escHtml(r.pkg || '—')}</td>
+            <td class="mono">${escHtml(r.ldt || '—')}</td>
+            <td><span class="badge badge-red">${escHtml(r.ldc)}</span></td>
+          </tr>
+        `).join('');
+        $('massive-detail-card').classList.remove('hidden');
+        $('massive-detail-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      function renderOfflineTable() {
+        const allOff = activeSnap.rows.filter(r => r.st === 'OFFLINE');
+        $('cnt-offline').textContent = allOff.length.toLocaleString();
+
+        const sel = $('off-cause-filter');
+        const prevVal = sel.value || 'all';
+        const causes = Array.from(new Set(allOff.map(r => r.ldc || 'Sin causa'))).sort();
+        sel.innerHTML = `<option value="all">Todas las causas (${allOff.length})</option>` +
+          causes.map(c => `<option value="${escHtml(c)}" ${c === prevVal ? 'selected' : ''}>${escHtml(c)}</option>`).join('');
+
+        const selectedCause = sel.value;
+        const q = ($('off-search').value || '').trim().toLowerCase();
+
+        const filtered = allOff.filter(r => {
+          if (selectedCause !== 'all' && (r.ldc || 'Sin causa') !== selectedCause) return false;
+          if (q) {
+            const hay = `${r.cid} ${r.sn} ${r.cl} ${r.fsp} ${r.ldc}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        uiState.offFiltered = filtered;
+        drawOfflineRows();
+      }
+
+      function drawOfflineRows() {
+        const rows = uiState.offFiltered.slice(0, uiState.offLimit);
+        $('off-tbody').innerHTML = rows.length ? rows.map(r => `
+          <tr class="clickable" data-sn="${escHtml(r.sn)}">
+            <td>${fmtAbonadoHtml(r.cid)}</td>
+            <td class="serial-cell">${escHtml(r.sn)}</td>
+            <td>${escHtml(r.cl || 'Sin nombre')}</td>
+            <td class="mono">${escHtml(r.fsp)}</td>
+            <td class="mono">${escHtml(r.ldt || '—')}</td>
+            <td><span class="badge badge-red">${escHtml(r.ldc)}</span></td>
+            <td>${escHtml(r.dbs || 'Sin BD')}</td>
+          </tr>
+        `).join('') : emptyRow(7, 'No hay equipos OFFLINE con este filtro.');
+
+        $('off-more-wrap').classList.toggle('hidden', uiState.offFiltered.length <= uiState.offLimit);
+      }
+
+      function renderConfigFailures() {
+        const list = activeSnap.rows.filter(r => r.cs === 'failed' || r.ms === 'mismatch');
+        uiState.cfgList = list;
+        $('cnt-cfg').textContent = list.length.toLocaleString();
+
+        $('cfg-tbody').innerHTML = list.length ? list.map(r => `
+          <tr class="clickable" data-sn="${escHtml(r.sn)}">
+            <td>${fmtAbonadoHtml(r.cid)}</td>
+            <td class="serial-cell">${escHtml(r.sn)}</td>
+            <td>${escHtml(r.cl || 'Sin nombre')}</td>
+            <td class="mono">${escHtml(r.fsp)}</td>
+            <td><span class="badge ${r.cs === 'failed' ? 'badge-red' : 'badge-gray'}">${escHtml(r.cs)}</span></td>
+            <td><span class="badge ${r.ms === 'mismatch' ? 'badge-amber' : 'badge-gray'}">${escHtml(r.ms)}</span></td>
+            <td>${statusBadge(r.st)}</td>
+          </tr>
+        `).join('') : emptyRow(7, 'Excelente: no hay fallas de configuración ni mismatch.');
+      }
+
+      // =======================================================================
+      // TAB 4: SATURACIÓN OLT (MAPA DE CALOR)
+      // =======================================================================
+      function renderSaturacion() {
+        const slotSet = new Set();
+        const portMap = {};
+
+        for (const r of activeSnap.rows) {
+          if (r.slot < 0 || r.port < 0) continue;
+          slotSet.add(r.slot);
+          const key = `${r.slot}_${r.port}`;
+          if (!portMap[key]) {
+            portMap[key] = { fsp: r.fsp || `0/${r.slot}/${r.port}`, rows: [], off: 0, crit: 0, corp: 0 };
+          }
+          const cell = portMap[key];
+          cell.rows.push(r);
+          if (r.st === 'OFFLINE') cell.off++;
+          if (isOpticalBad(r)) cell.crit++;
+          if (isCorporate(r.pkg)) cell.corp++;
+        }
+
+        const slots = Array.from(slotSet).sort((a, b) => a - b);
+        if (!slots.length) {
+          $('hm-summary').innerHTML = '';
+          $('heatmap-container').innerHTML = '<div class="text-center text-muted" style="padding:20px;">Sin datos de Slot/Puerto</div>';
+          return;
+        }
+
+        const allCells = Object.values(portMap);
+        let cntOpt = 0, cntMed = 0, cntAlto = 0, cntSat = 0, maxCell = null;
+        for (const c of allCells) {
+          const n = c.rows.length;
+          if (!maxCell || n > maxCell.rows.length) maxCell = c;
+          if (n >= 55) cntSat++;
+          else if (n >= 40) cntAlto++;
+          else if (n >= 25) cntMed++;
+          else cntOpt++;
+        }
+
+        $('hm-summary').innerHTML = `
+          <div class="hm-stat-pill" style="background:linear-gradient(135deg,#047857,#10b981);">
+            <span class="lbl">Puertos Óptimos (1–24)</span>
+            <span class="val">${cntOpt}</span>
+          </div>
+          <div class="hm-stat-pill" style="background:linear-gradient(135deg,#0369a1,#06b6d4);">
+            <span class="lbl">Puertos Medios (25–39)</span>
+            <span class="val">${cntMed}</span>
+          </div>
+          <div class="hm-stat-pill" style="background:linear-gradient(135deg,#c2410c,#f59e0b);">
+            <span class="lbl">Puertos Altos (40–54)</span>
+            <span class="val">${cntAlto}</span>
+          </div>
+          <div class="hm-stat-pill" style="background:linear-gradient(135deg,#be123c,#f43f5e);">
+            <span class="lbl">Puertos Saturados (55+)</span>
+            <span class="val">${cntSat}</span>
+          </div>
+          <div class="hm-stat-pill" style="background:linear-gradient(135deg,#7e22ce,#ec4899);">
+            <span class="lbl">Puerto Más Cargado</span>
+            <span class="val">${maxCell ? `${maxCell.fsp} (${maxCell.rows.length})` : '—'}</span>
+          </div>
+        `;
+
+        let html = '<table class="hm-table"><thead><tr><th class="hm-slot-th">Slot</th>';
+        for (let p = 0; p < 16; p++) html += `<th>P${p}</th>`;
+        html += '<th class="hm-total-th">Total</th></tr></thead><tbody>';
+
+        for (const s of slots) {
+          let slotTotal = 0;
+          html += `<tr><th class="mono hm-slot-th">0/${s}</th>`;
+          for (let p = 0; p < 16; p++) {
+            const cell = portMap[`${s}_${p}`];
+            if (!cell) {
+              html += `<td><div class="hm-cell hm-lvl-0"><div class="hm-num" style="color:#475569; text-shadow:none; font-size:12px;">0</div></div></td>`;
+              continue;
+            }
+            const cnt = cell.rows.length;
+            slotTotal += cnt;
+
+            let lvlCls = 'hm-lvl-1';
+            if (cnt >= 64) lvlCls = 'hm-lvl-5';
+            else if (cnt >= 55) lvlCls = 'hm-lvl-4';
+            else if (cnt >= 40) lvlCls = 'hm-lvl-3';
+            else if (cnt >= 25) lvlCls = 'hm-lvl-2';
+
+            const isSel = uiState.selectedPortFsp === cell.fsp ? 'selected' : '';
+            const dots = [
+              cell.off > 0 ? '<span class="hm-dot hm-dot-off" title="Tiene OFFLINE"></span>' : '',
+              cell.crit > 0 ? '<span class="hm-dot hm-dot-crit" title="Tiene críticos ópticos"></span>' : '',
+              cell.corp > 0 ? '<span class="hm-dot hm-dot-corp" title="Tiene corporativos"></span>' : ''
+            ].join('');
+
+            html += `
+              <td>
+                <div class="hm-cell ${lvlCls} ${isSel}" data-port-key="${s}_${p}" title="${cell.fsp}: ${cnt} ONTs | ${cell.off} OFF | ${cell.crit} Crít | ${cell.corp} Corp">
+                  <div class="hm-num">${cnt}</div>
+                  <div class="hm-dots">${dots}</div>
+                </div>
+              </td>
+            `;
+          }
+          html += `<th class="mono hm-total-th">${slotTotal.toLocaleString()}</th></tr>`;
+        }
+        html += '</tbody></table>';
+        $('heatmap-container').innerHTML = html;
+
+        uiState._portMap = portMap;
+      }
+
+      function showPortDetail(key) {
+        const cell = uiState._portMap && uiState._portMap[key];
+        if (!cell) return;
+        uiState.selectedPortFsp = cell.fsp;
+        uiState.selectedPortRows = cell.rows.slice().sort((a, b) => (a.rx ?? 99) - (b.rx ?? 99));
+
+        $('port-detail-title').textContent = `Puerto PON ${cell.fsp} (${cell.rows.length} ONTs)`;
+        $('port-detail-sub').textContent = `OFFLINE: ${cell.off} • Críticos Ópticos: ${cell.crit} • Corporativos: ${cell.corp}`;
+        $('port-detail-tbody').innerHTML = uiState.selectedPortRows.map(r => `
+          <tr class="clickable" data-sn="${escHtml(r.sn)}">
+            <td>${fmtAbonadoHtml(r.cid)}</td>
+            <td class="serial-cell">${escHtml(r.sn)}</td>
+            <td>${escHtml(r.cl || 'Sin nombre')}</td>
+            <td>${escHtml(r.pkg || '—')}</td>
+            <td>${rxBadge(r.rx)}</td>
+            <td>${txBadge(r.tx)}</td>
+            <td>${statusBadge(r.st)}</td>
+          </tr>
+        `).join('');
+
+        const detailCard = $('port-detail-card');
+        detailCard.classList.remove('hidden');
+        renderSaturacion();
+        requestAnimationFrame(() => {
+          detailCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
+
+      // =======================================================================
+      // TAB 5: AUDITORÍA OLT VS BD
+      // =======================================================================
+      function renderAuditoria() {
+        const fantasma = activeSnap.rows.filter(r => !r.onu && !r.cl);
+
+        const inconsistencias = [];
+        for (const r of activeSnap.rows) {
+          let motivo = '';
+          if (r.dbs === 'Terminated' && (r.st === 'ONLINE' || r.cf === 'active')) {
+            motivo = 'Terminated en BD pero Activo/Online en OLT';
+          } else if (r.dbs === 'Suspended' && (r.st === 'ONLINE' || r.cf === 'active')) {
+            motivo = 'Suspended en BD pero Activo/Online en OLT';
+          } else if (r.dbs === 'Connected' && r.cf === 'deactivated') {
+            motivo = 'Connected en BD pero Deactivated en OLT';
+          } else if (r.dbs === 'Connected' && r.prov === 'false') {
+            motivo = 'Connected en BD con isProvisioned = False';
+          } else if (r.dbs === 'Connection in progress' && r.st === 'ONLINE') {
+            motivo = 'En progreso en BD pero ya ONLINE en OLT';
+          }
+          if (motivo) inconsistencias.push({ r, motivo });
+        }
+
+        const byCid = {};
+        for (const r of activeSnap.rows) {
+          if (!r.cid) continue;
+          if (!byCid[r.cid]) byCid[r.cid] = [];
+          byCid[r.cid].push(r);
+        }
+        const multi = Object.entries(byCid)
+          .filter(([, arr]) => arr.length > 1)
+          .map(([cid, arr]) => ({ cid, cl: arr[0].cl, count: arr.length, rows: arr }))
+          .sort((a, b) => b.count - a.count);
+
+        uiState.audData = { fantasma, inconsistencias, multi };
+        $('cnt-fantasma').textContent = fantasma.length.toLocaleString();
+        $('cnt-incon').textContent = inconsistencias.length.toLocaleString();
+        $('cnt-multi').textContent = multi.length.toLocaleString();
+
+        drawAudTable();
+      }
+
+      function drawAudTable() {
+        const tab = uiState.audTab;
+        const thead = $('aud-thead');
+        const tbody = $('aud-tbody');
+        let totalLen = 0;
+
+        if (tab === 'fantasma') {
+          thead.innerHTML = '<tr><th>Abonado</th><th>Serial</th><th>FSP</th><th>Estado</th><th>Rx (dBm)</th><th>Tx (dBm)</th><th>Última Caída</th></tr>';
+          const list = uiState.audData.fantasma;
+          totalLen = list.length;
+          const slice = list.slice(0, uiState.audLimit);
+          tbody.innerHTML = slice.length ? slice.map(r => `
+            <tr class="clickable" data-sn="${escHtml(r.sn)}">
+              <td>${fmtAbonadoHtml(r.cid)}</td>
+              <td class="serial-cell">${escHtml(r.sn)}</td>
+              <td class="mono">${escHtml(r.fsp)}</td>
+              <td>${statusBadge(r.st)}</td>
+              <td>${rxBadge(r.rx)}</td>
+              <td>${txBadge(r.tx)}</td>
+              <td class="mono">${escHtml(r.ldt || '—')}</td>
+            </tr>
+          `).join('') : emptyRow(7, 'No se detectaron equipos fantasma.');
+        } else if (tab === 'inconsistencias') {
+          thead.innerHTML = '<tr><th>Abonado</th><th>Serial</th><th>Cliente</th><th>FSP</th><th>Estatus BD</th><th>Estado OLT</th><th>Motivo</th></tr>';
+          const list = uiState.audData.inconsistencias;
+          totalLen = list.length;
+          const slice = list.slice(0, uiState.audLimit);
+          tbody.innerHTML = slice.length ? slice.map(({ r, motivo }) => `
+            <tr class="clickable" data-sn="${escHtml(r.sn)}">
+              <td>${fmtAbonadoHtml(r.cid)}</td>
+              <td class="serial-cell">${escHtml(r.sn)}</td>
+              <td>${escHtml(r.cl || 'Sin nombre')}</td>
+              <td class="mono">${escHtml(r.fsp)}</td>
+              <td><span class="badge badge-amber">${escHtml(r.dbs || '—')}</span></td>
+              <td>${statusBadge(r.st)}</td>
+              <td style="color:#fb7185;">${escHtml(motivo)}</td>
+            </tr>
+          `).join('') : emptyRow(7, 'Sin inconsistencias entre OLT y BD.');
+        } else {
+          thead.innerHTML = '<tr><th>Abonado</th><th>Cliente</th><th>Cant. ONTs</th><th>Seriales / Puertos</th></tr>';
+          const list = uiState.audData.multi;
+          totalLen = list.length;
+          const slice = list.slice(0, uiState.audLimit);
+          tbody.innerHTML = slice.length ? slice.map(m => `
+            <tr>
+              <td>${fmtAbonadoHtml(m.cid)}</td>
+              <td>${escHtml(m.cl || 'Sin nombre')}</td>
+              <td><span class="badge badge-purple">${m.count} ONTs</span></td>
+              <td>${m.rows.map(r => `<span class="badge badge-cyan mono" style="margin:2px; cursor:pointer;" data-sn-chip="${escHtml(r.sn)}">${escHtml(r.sn)} (${escHtml(r.fsp)})</span>`).join('')}</td>
+            </tr>
+          `).join('') : emptyRow(4, 'No hay abonados con múltiples ONTs.');
+        }
+
+        $('aud-more-wrap').classList.toggle('hidden', totalLen <= uiState.audLimit);
+      }
+
+      // =======================================================================
+      // TAB 6: COMERCIAL Y ZONAS
+      // =======================================================================
+      function renderComercial() {
+        const planMap = {};
+        const cityMap = {};
+        const secMap = {};
+        const corps = [];
+
+        for (const r of activeSnap.rows) {
+          const pkg = r.pkg || 'Sin Plan (BD vacía)';
+          planMap[pkg] = (planMap[pkg] || 0) + 1;
+
+          const city = r.city || 'Sin Ciudad';
+          cityMap[city] = (cityMap[city] || 0) + 1;
+
+          const sec = r.sec || 'Sin dirección';
+          secMap[sec] = (secMap[sec] || 0) + 1;
+
+          if (isCorporate(r.pkg)) corps.push(r);
+        }
+
+        const drawBars = (containerId, entries, colorFn) => {
+          const max = entries.length ? entries[0][1] : 1;
+          $(containerId).innerHTML = entries.map(([name, cnt], idx) => {
+            const pct = ((cnt * 100) / Math.max(1, activeSnap.rows.length)).toFixed(1);
+            const w = Math.max(3, (cnt * 100) / max);
+            return `
+              <div class="bar-row">
+                <div class="bar-label">
+                  <span>${escHtml(name)}</span>
+                  <span class="mono">${cnt.toLocaleString()} (${pct}%)</span>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill" style="width:${w}%; background:${colorFn(name, idx)};"></div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        };
+
+        const plans = Object.entries(planMap).sort((a, b) => b[1] - a[1]);
+        drawBars('plans-bars', plans, (n) => isCorporate(n) ? '#a855f7' : '#06b6d4');
+
+        const cities = Object.entries(cityMap).sort((a, b) => b[1] - a[1]);
+        drawBars('cities-bars', cities, () => '#10b981');
+
+        const secs = Object.entries(secMap).sort((a, b) => b[1] - a[1]).slice(0, 12);
+        drawBars('sectors-bars', secs, () => '#38bdf8');
+
+        corps.sort((a, b) => (a.rx ?? 99) - (b.rx ?? 99));
+        uiState.corpList = corps;
+        $('cnt-corp').textContent = corps.length.toLocaleString();
+
+        $('corp-tbody').innerHTML = corps.length ? corps.map(r => `
+          <tr class="clickable" data-sn="${escHtml(r.sn)}">
+            <td>${fmtAbonadoHtml(r.cid)}</td>
+            <td class="serial-cell">${escHtml(r.sn)}</td>
+            <td>${escHtml(r.cl || 'Sin nombre')}</td>
+            <td><span class="badge badge-purple">${escHtml(r.pkg)}</span></td>
+            <td class="mono">${escHtml(r.fsp)}</td>
+            <td>${rxBadge(r.rx)}</td>
+            <td>${statusBadge(r.st)}</td>
+          </tr>
+        `).join('') : emptyRow(7, 'No hay clientes corporativos en esta carga.');
+      }
+
+      // =======================================================================
+      // TAB 7: COMPARADOR HISTÓRICO (AYER VS HOY)
+      // =======================================================================
+      function renderComparadorSelectors() {
+        const baseSel = $('cmp-base');
+        const currSel = $('cmp-curr');
+
+        if (snapshots.length < 2) {
+          $('cmp-empty-msg').classList.remove('hidden');
+          $('cmp-content').classList.add('hidden');
+          baseSel.innerHTML = '';
+          currSel.innerHTML = '';
+          return;
+        }
+
+        $('cmp-empty-msg').classList.add('hidden');
+        $('cmp-content').classList.remove('hidden');
+
+        const prevBase = baseSel.value;
+        const prevCurr = currSel.value;
+        const defaultBase = snapshots[snapshots.length - 2].id;
+        const defaultCurr = snapshots[snapshots.length - 1].id;
+
+        const chosenBase = snapshots.some(s => s.id === prevBase) ? prevBase : defaultBase;
+        const chosenCurr = snapshots.some(s => s.id === prevCurr) ? prevCurr : defaultCurr;
+
+        baseSel.innerHTML = snapshots.map(s =>
+          `<option value="${escHtml(s.id)}" ${s.id === chosenBase ? 'selected' : ''}>${escHtml(s.label)}</option>`
+        ).join('');
+        currSel.innerHTML = snapshots.map(s =>
+          `<option value="${escHtml(s.id)}" ${s.id === chosenCurr ? 'selected' : ''}>${escHtml(s.label)}</option>`
+        ).join('');
+      }
+
+      function renderComparador() {
+        if (snapshots.length < 2) return;
+        const snapA = snapshots.find(s => s.id === $('cmp-base').value);
+        const snapB = snapshots.find(s => s.id === $('cmp-curr').value);
+        if (!snapA || !snapB) return;
+
+        const degTh = Math.abs(parseFloat($('cmp-deg-th').value) || 1.5);
+        const mapA = new Map();
+        snapA.rows.forEach(r => mapA.set(r.sn, r));
+        const mapB = new Map();
+        snapB.rows.forEach(r => mapB.set(r.sn, r));
+
+        const degradacion = [];
+        const altas = [];
+        const bajas = [];
+        const estados = [];
+        const planes = [];
+
+        for (const [sn, b] of mapB.entries()) {
+          const a = mapA.get(sn);
+          if (!a) {
+            altas.push(b);
+            continue;
+          }
+          if (a.rx !== null && b.rx !== null) {
+            const delta = +(b.rx - a.rx).toFixed(2);
+            if (delta <= -degTh) {
+              degradacion.push({ a, b, delta });
+            }
+          }
+          if (a.st !== b.st) {
+            estados.push({ a, b });
+          }
+          if ((a.pkg || '') !== (b.pkg || '')) {
+            planes.push({ a, b });
+          }
+        }
+
+        for (const [sn, a] of mapA.entries()) {
+          if (!mapB.has(sn)) bajas.push(a);
+        }
+
+        degradacion.sort((x, y) => x.delta - y.delta);
+
+        uiState.cmpData = { degradacion, altas, bajas, estados, planes };
+        $('cnt-cmp-deg').textContent = degradacion.length.toLocaleString();
+        $('cnt-cmp-altas').textContent = altas.length.toLocaleString();
+        $('cnt-cmp-bajas').textContent = bajas.length.toLocaleString();
+        $('cnt-cmp-est').textContent = estados.length.toLocaleString();
+        $('cnt-cmp-plan').textContent = planes.length.toLocaleString();
+
+        drawCmpTable();
+      }
+
+      function drawCmpTable() {
+        const tab = uiState.cmpTab;
+        const thead = $('cmp-thead');
+        const tbody = $('cmp-tbody');
+        let totalLen = 0;
+
+        if (tab === 'degradacion') {
+          thead.innerHTML = '<tr><th>Abonado</th><th>Serial</th><th>Cliente</th><th>FSP</th><th>Rx Base</th><th>Rx Actual</th><th>Pérdida</th></tr>';
+          const list = uiState.cmpData.degradacion;
+          totalLen = list.length;
+          const slice = list.slice(0, uiState.cmpLimit);
+          tbody.innerHTML = slice.length ? slice.map(({ a, b, delta }) => `
+            <tr class="clickable" data-sn="${escHtml(b.sn)}">
+              <td>${fmtAbonadoHtml(b.cid || a.cid)}</td>
+              <td class="serial-cell">${escHtml(b.sn)}</td>
+              <td>${escHtml(b.cl || a.cl || 'Sin nombre')}</td>
+              <td class="mono">${escHtml(b.fsp)}</td>
+              <td>${rxBadge(a.rx)}</td>
+              <td>${rxBadge(b.rx)}</td>
+              <td><span class="badge badge-red mono">${delta.toFixed(2)} dBm</span></td>
+            </tr>
+          `).join('') : emptyRow(7, 'No se detectó degradación óptica significativa entre ambas cargas.');
+        } else if (tab === 'altas') {
+          thead.innerHTML = '<tr><th>Abonado</th><th>Serial</th><th>Cliente</th><th>FSP</th><th>Plan</th><th>Rx Actual</th><th>Estado</th></tr>';
+          const list = uiState.cmpData.altas;
+          totalLen = list.length;
+          const slice = list.slice(0, uiState.cmpLimit);
+          tbody.innerHTML = slice.length ? slice.map(b => `
+            <tr class="clickable" data-sn="${escHtml(b.sn)}">
+              <td>${fmtAbonadoHtml(b.cid)}</td>
+              <td class="serial-cell">${escHtml(b.sn)}</td>
+              <td>${escHtml(b.cl || 'Sin nombre')}</td>
+              <td class="mono">${escHtml(b.fsp)}</td>
+              <td>${escHtml(b.pkg || '—')}</td>
+              <td>${rxBadge(b.rx)}</td>
+              <td>${statusBadge(b.st)}</td>
+            </tr>
+          `).join('') : emptyRow(7, 'Sin nuevas instalaciones.');
+        } else if (tab === 'bajas') {
+          thead.innerHTML = '<tr><th>Abonado</th><th>Serial</th><th>Cliente</th><th>FSP (Base)</th><th>Plan</th><th>Último Estado</th></tr>';
+          const list = uiState.cmpData.bajas;
+          totalLen = list.length;
+          const slice = list.slice(0, uiState.cmpLimit);
+          tbody.innerHTML = slice.length ? slice.map(a => `
+            <tr class="clickable" data-sn="${escHtml(a.sn)}">
+              <td>${fmtAbonadoHtml(a.cid)}</td>
+              <td class="serial-cell">${escHtml(a.sn)}</td>
+              <td>${escHtml(a.cl || 'Sin nombre')}</td>
+              <td class="mono">${escHtml(a.fsp)}</td>
+              <td>${escHtml(a.pkg || '—')}</td>
+              <td>${statusBadge(a.st)}</td>
+            </tr>
+          `).join('') : emptyRow(6, 'Sin equipos retirados.');
+        } else if (tab === 'estados') {
+          thead.innerHTML = '<tr><th>Abonado</th><th>Serial</th><th>Cliente</th><th>FSP</th><th>Estado Base</th><th>Estado Actual</th><th>Última Causa</th></tr>';
+          const list = uiState.cmpData.estados;
+          totalLen = list.length;
+          const slice = list.slice(0, uiState.cmpLimit);
+          tbody.innerHTML = slice.length ? slice.map(({ a, b }) => `
+            <tr class="clickable" data-sn="${escHtml(b.sn)}">
+              <td>${fmtAbonadoHtml(b.cid || a.cid)}</td>
+              <td class="serial-cell">${escHtml(b.sn)}</td>
+              <td>${escHtml(b.cl || a.cl || 'Sin nombre')}</td>
+              <td class="mono">${escHtml(b.fsp)}</td>
+              <td>${statusBadge(a.st)}</td>
+              <td>${statusBadge(b.st)}</td>
+              <td>${escHtml(b.ldc)}</td>
+            </tr>
+          `).join('') : emptyRow(7, 'Sin cambios de estado.');
+        } else {
+          thead.innerHTML = '<tr><th>Abonado</th><th>Serial</th><th>Cliente</th><th>FSP</th><th>Plan Base</th><th>Plan Actual</th></tr>';
+          const list = uiState.cmpData.planes;
+          totalLen = list.length;
+          const slice = list.slice(0, uiState.cmpLimit);
+          tbody.innerHTML = slice.length ? slice.map(({ a, b }) => `
+            <tr class="clickable" data-sn="${escHtml(b.sn)}">
+              <td>${fmtAbonadoHtml(b.cid || a.cid)}</td>
+              <td class="serial-cell">${escHtml(b.sn)}</td>
+              <td>${escHtml(b.cl || a.cl || 'Sin nombre')}</td>
+              <td class="mono">${escHtml(b.fsp)}</td>
+              <td><span class="badge badge-gray">${escHtml(a.pkg || 'Sin plan')}</span></td>
+              <td><span class="badge badge-cyan">${escHtml(b.pkg || 'Sin plan')}</span></td>
+            </tr>
+          `).join('') : emptyRow(6, 'Sin cambios de plan.');
+        }
+
+        $('cmp-more-wrap').classList.toggle('hidden', totalLen <= uiState.cmpLimit);
+      }
+
+      // =======================================================================
+      // TAB 8: BUSCADOR GLOBAL
+      // =======================================================================
+      function renderBuscador() {
+        const q = ($('global-search').value || '').trim().toLowerCase();
+        const matches = q
+          ? activeSnap.rows.filter(r => `${r.cid} ${r.sn} ${r.cl} ${r.fsp} ${r.addr} ${r.city} ${r.pkg}`.toLowerCase().includes(q))
+          : activeSnap.rows;
+
+        const slice = matches.slice(0, 80);
+        $('search-info').textContent = `Mostrando ${slice.length} de ${matches.length.toLocaleString()} registros`;
+
+        $('search-tbody').innerHTML = slice.length ? slice.map(r => `
+          <tr class="clickable" data-sn="${escHtml(r.sn)}">
+            <td>${fmtAbonadoHtml(r.cid)}</td>
+            <td class="serial-cell">${escHtml(r.sn)}</td>
+            <td>${escHtml(r.cl || 'Sin nombre')}</td>
+            <td class="mono">${escHtml(r.fsp)}</td>
+            <td>${statusBadge(r.st)}</td>
+            <td>${rxBadge(r.rx)} ${txBadge(r.tx)}</td>
+            <td>${escHtml(r.pkg || '—')}</td>
+            <td>${escHtml([r.city, r.sec].filter(Boolean).join(' • '))}</td>
+          </tr>
+        `).join('') : emptyRow(8, 'No se encontraron coincidencias.');
+      }
+
+      // =======================================================================
+      // MODAL INDIVIDUAL DE ONT + GRÁFICA HISTÓRICA SVG
+      // =======================================================================
+      function openOntModal(sn) {
+        if (!sn) return;
+        const hist = [];
+        let latest = null;
+        for (const s of snapshots) {
+          const found = s.rows.find(r => r.sn === sn);
+          if (found) {
+            hist.push({ label: s.label, r: found });
+            latest = found;
+          }
+        }
+        if (!latest) return;
+
+        $('m-ont-abonado').textContent = latest.cid ? `Abonado: ${latest.cid}` : 'Abonado: —';
+        $('m-ont-cliente').textContent = latest.cl || 'Sin cliente en BD (Fantasma)';
+        $('m-ont-sub').textContent = `Serial: ${latest.sn} • Puerto FSP: ${latest.fsp || '—'} • ${latest.pkg || 'Sin plan'}`;
+
+        const fields = [
+          ['N° Abonado', latest.cid || '—'],
+          ['Serial', latest.sn],
+          ['Estado OLT', latest.st],
+          ['Estatus BD', latest.dbs || 'Sin registro'],
+          ['Rx / Tx (dBm)', `${latest.rx !== null ? latest.rx.toFixed(2) : '—'} / ${latest.tx !== null ? latest.tx.toFixed(2) : '—'}`],
+          ['Distancia', latest.dist !== null ? `${latest.dist} m` : '—'],
+          ['Config / Match', `${latest.cs || '—'} / ${latest.ms || '—'}`],
+          ['Última Caída', latest.ldt || '—'],
+          ['Causa Caída', latest.ldc || '—'],
+          ['Ciudad / Sector', `${latest.city || '—'} • ${latest.sec || '—'}`],
+          ['Dirección', latest.addr || '—']
+        ];
+
+        $('m-ont-details').innerHTML = fields.map(([k, v]) => `
+          <div class="detail-item"><label>${k}</label><span>${escHtml(v)}</span></div>
+        `).join('');
+
+        const rxPts = hist.filter(h => h.r.rx !== null);
+        if (!rxPts.length) {
+          $('m-ont-chart').innerHTML = '<div class="text-center text-muted" style="padding:18px;">Sin lecturas ópticas registradas</div>';
+        } else {
+          const W = 560, H = 150, padL = 46, padR = 20, padT = 16, padB = 28;
+          const plotW = W - padL - padR, plotH = H - padT - padB;
+          const vals = rxPts.map(p => p.r.rx);
+          const minY = Math.min(thresholds.rxMin - 2, ...vals) - 1;
+          const maxY = Math.max(thresholds.rxMax + 1, ...vals) + 1;
+          const xFor = (i) => rxPts.length === 1 ? padL + plotW / 2 : padL + (i * plotW) / (rxPts.length - 1);
+          const yFor = (v) => padT + plotH - ((v - minY) / Math.max(1, maxY - minY)) * plotH;
+
+          const thY = yFor(thresholds.rxMin);
+          const pts = rxPts.map((p, i) => `${xFor(i).toFixed(1)},${yFor(p.r.rx).toFixed(1)}`);
+
+          $('m-ont-chart').innerHTML = `
+            <svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;">
+              <line x1="${padL}" y1="${thY.toFixed(1)}" x2="${W - padR}" y2="${thY.toFixed(1)}" stroke="#f43f5e" stroke-dasharray="4,4" />
+              <text x="${padL - 4}" y="${thY.toFixed(1)}" fill="#fb7185" font-size="9.5" text-anchor="end">${thresholds.rxMin}</text>
+              ${rxPts.length > 1 ? `<polyline fill="none" stroke="#06b6d4" stroke-width="2.5" points="${pts.join(' ')}" />` : ''}
+              ${rxPts.map((p, i) => `
+                <circle cx="${xFor(i).toFixed(1)}" cy="${yFor(p.r.rx).toFixed(1)}" r="4.5" fill="${p.r.rx <= thresholds.rxMin ? '#f43f5e' : '#10b981'}">
+                  <title>${escHtml(p.label)}: ${p.r.rx.toFixed(2)} dBm</title>
+                </circle>
+                <text x="${xFor(i).toFixed(1)}" y="${H - 8}" fill="#94a3b8" font-size="9.5" text-anchor="middle">${escHtml(p.label.slice(0, 11))}</text>
+              `).join('')}
+            </svg>
+          `;
+        }
+
+        $('m-ont-hist-tbody').innerHTML = hist.slice().reverse().map(h => `
+          <tr>
+            <td>${escHtml(h.label)}</td>
+            <td>${statusBadge(h.r.st)}</td>
+            <td>${rxBadge(h.r.rx)}</td>
+            <td>${txBadge(h.r.tx)}</td>
+            <td>${escHtml(h.r.pkg || '—')}</td>
+            <td class="mono">${escHtml(h.r.ldt || '—')} (${escHtml(h.r.ldc)})</td>
+          </tr>
+        `).join('');
+
+        openModal('modal-ont');
+      }
+
+      // =======================================================================
+      // RESUMEN PARA WHATSAPP
+      // =======================================================================
+      function buildWhatsAppSummary() {
+        if (!activeSnap) return '';
+        const st = computeStats(activeSnap);
+        const topCrit = activeSnap.rows
+          .filter(r => isOpticalBad(r) && r.rx !== null)
+          .sort((a, b) => a.rx - b.rx)
+          .slice(0, 5);
+
+        const lines = [
+          `📡 *SALUD DE LA RED — OLT ${activeSnap.oltName}*`,
+          `📅 Carga: ${activeSnap.label}`,
+          ``,
+          `📊 *Estado General (${st.total.toLocaleString()} ONTs)*`,
+          `🟢 ONLINE: ${st.online.toLocaleString()}`,
+          `🔴 OFFLINE: ${st.offline.toLocaleString()}`,
+          `🟡 SUSPENDED: ${st.suspended.toLocaleString()}`,
+          `🩺 Salud Óptica: ${st.healthPct}% (${st.optCrit} fuera de rango | Rx prom: ${st.rxAvg ?? '—'} dBm)`,
+          `🔴 Críticos Rx (≤ ${thresholds.rxMin} dBm): ${st.critRxLow.toLocaleString()} (${st.critBand1} entre ${thresholds.rxMin}/${thresholds.rxMin - 1}, ${st.critBand2} entre ${thresholds.rxMin - 1}/${thresholds.rxMin - 3}, ${st.critBand3} ≤ ${thresholds.rxMin - 3} dBm)`,
+          `👻 Equipos Fantasma (sin BD): ${st.ghost}`
+        ];
+
+        if (topCrit.length) {
+          lines.push('', `⚠️ *Top ${topCrit.length} ONTs Críticas por Rx:*`);
+          topCrit.forEach((r, idx) => {
+            lines.push(`${idx + 1}. Abonado: ${r.cid || 'N/A'} | SN: ${r.sn} | FSP: ${r.fsp} | Rx: ${r.rx.toFixed(2)} dBm (${r.cl || 'Sin nombre'})`);
+          });
+        }
+
+        return lines.join('\n');
+      }
+
+      // =======================================================================
+      // CARGA DE ARCHIVOS CSV Y RESPALDO JSON
+      // =======================================================================
+      function openUploadModalWithFile(file) {
+        const now = new Date();
+        const localIso = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+        $('upload-date-input').value = localIso;
+        $('upload-label-input').value = `Carga ${now.toLocaleDateString()} ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+        $('upload-status').textContent = '';
+
+        if (file) {
+          try {
+            const dt = new DataTransfer();
+            dt.items.add(file);
+            $('upload-file-input').files = dt.files;
+          } catch (e) {
+            uiState._droppedFile = file;
+          }
+          $('upload-status').textContent = `Archivo listo: ${file.name}`;
+        } else {
+          uiState._droppedFile = null;
+          $('upload-file-input').value = '';
+        }
+        openModal('modal-upload');
+      }
+
+      function processSelectedCSV() {
+        const file = $('upload-file-input').files[0] || uiState._droppedFile;
+        if (!file) {
+          showToast('Selecciona un archivo CSV primero', 'warn');
+          return;
+        }
+        const label = ($('upload-label-input').value || file.name).trim();
+        const dateVal = $('upload-date-input').value;
+        const ts = dateVal ? new Date(dateVal).getTime() : Date.now();
+
+        $('upload-status').textContent = 'Procesando registros...';
+
+        const reader = new FileReader();
+        reader.onload = async (ev) => {
+          try {
+            const snap = buildSnapshotFromCSV(ev.target.result, label, ts);
+            await saveSnapshotToStorage(snap);
+            activeSnap = snap;
+            uiState._droppedFile = null;
+            closeModal('modal-upload');
+            renderAll();
+            showToast(`Carga "${snap.label}" guardada (${snap.rows.length.toLocaleString()} ONTs)`);
+          } catch (err) {
+            $('upload-status').textContent = 'Error: ' + err.message;
+            showToast('Error al leer CSV: ' + err.message, 'err');
+          }
+        };
+        reader.onerror = () => {
+          showToast('No se pudo leer el archivo seleccionado', 'err');
+        };
+        reader.readAsText(file, 'UTF-8');
+      }
+
+      // =======================================================================
+      // INICIALIZACIÓN DE EVENTOS
+      // =======================================================================
+      function bindEvents() {
+        $('main-tabs').addEventListener('click', (e) => {
+          const btn = e.target.closest('.tab-btn');
+          if (!btn) return;
+          const target = btn.dataset.tab;
+          document.querySelectorAll('#main-tabs .tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'tab-' + target));
+        });
+
+        $('snapshot-select').addEventListener('change', (e) => {
+          const found = snapshots.find(s => s.id === e.target.value);
+          if (found) {
+            activeSnap = found;
+            uiState.optLimit = 50;
+            uiState.offLimit = 50;
+            uiState.audLimit = 50;
+            renderAll();
+          }
+        });
+
+        let delArmed = false;
+        let delTimer = null;
+        $('btn-del-snap').addEventListener('click', async () => {
+          if (!activeSnap) return;
+          const btn = $('btn-del-snap');
+          if (!delArmed) {
+            delArmed = true;
+            btn.textContent = '¿Confirmar?';
+            clearTimeout(delTimer);
+            delTimer = setTimeout(() => {
+              delArmed = false;
+              btn.textContent = 'Eliminar';
+            }, 3500);
+            return;
+          }
+          clearTimeout(delTimer);
+          delArmed = false;
+          btn.textContent = 'Eliminar';
+          const lbl = activeSnap.label;
+          await deleteSnapshotFromStorage(activeSnap.id);
+          activeSnap = snapshots.length ? snapshots[snapshots.length - 1] : null;
+          renderAll();
+          showToast(`Carga "${lbl}" eliminada`);
+        });
+
+        $('btn-open-upload').addEventListener('click', () => openUploadModalWithFile(null));
+        $('btn-process-csv').addEventListener('click', processSelectedCSV);
+
+        // Botones de instalación PWA y descarga de Kit GitHub
+        $('btn-install-app').addEventListener('click', handleInstallClick);
+        $('btn-welcome-install').addEventListener('click', handleInstallClick);
+        $('btn-modal-native-install').addEventListener('click', triggerNativeInstall);
+        $('btn-download-pwa-kit').addEventListener('click', downloadPwaGitHubKit);
+
+        const dz = $('welcome-dropzone');
+        dz.addEventListener('click', () => openUploadModalWithFile(null));
+        dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
+        dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+        dz.addEventListener('drop', (e) => {
+          e.preventDefault();
+          dz.classList.remove('dragover');
+          const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (file) openUploadModalWithFile(file);
+        });
+
+        $('btn-export-json').addEventListener('click', () => {
+          if (!snapshots.length) return showToast('No hay cargas guardadas para exportar', 'warn');
+          const blob = new Blob([JSON.stringify({ version: 2, snapshots })], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `respaldo_olt_historial_${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('Respaldo JSON exportado');
+        });
+
+        const triggerImportJson = () => $('input-import-json').click();
+        $('btn-import-json').addEventListener('click', triggerImportJson);
+        $('btn-welcome-import').addEventListener('click', triggerImportJson);
+
+        $('input-import-json').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = async (ev) => {
+            try {
+              const parsed = JSON.parse(ev.target.result);
+              const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.snapshots) ? parsed.snapshots : []);
+              if (!list.length) throw new Error('JSON sin cargas válidas');
+              for (const s of list) {
+                if (s.id && Array.isArray(s.rows)) await saveSnapshotToStorage(s);
+              }
+              activeSnap = snapshots[snapshots.length - 1];
+              renderAll();
+              showToast(`Se importaron ${list.length} carga(s) correctamente`);
+            } catch (err) {
+              showToast('Error al importar JSON: ' + err.message, 'err');
+            } finally {
+              e.target.value = '';
+            }
+          };
+          reader.readAsText(file, 'UTF-8');
+        });
+
+        $('btn-copy-wa').addEventListener('click', () => {
+          copyToClipboard(buildWhatsAppSummary());
+        });
+
+        $('btn-apply-th').addEventListener('click', () => {
+          const rxMinVal = parseFloat($('th-rx-min').value);
+          const rxMaxVal = parseFloat($('th-rx-max').value);
+          const txMinVal = parseFloat($('th-tx-min').value);
+          const txMaxVal = parseFloat($('th-tx-max').value);
+          thresholds.rxMin = Number.isFinite(rxMinVal) ? rxMinVal : -27;
+          thresholds.rxMax = Number.isFinite(rxMaxVal) ? rxMaxVal : -8;
+          thresholds.txMin = Number.isFinite(txMinVal) ? txMinVal : 0.5;
+          thresholds.txMax = Number.isFinite(txMaxVal) ? txMaxVal : 5;
+          uiState.optLimit = 50;
+          renderAll();
+          showToast('Umbrales ópticos actualizados');
+        });
+        $('opt-filter-type').addEventListener('change', () => { uiState.optLimit = 50; renderOptica(); });
+        $('opt-search').addEventListener('input', () => { uiState.optLimit = 50; renderOptica(); });
+        $('btn-opt-more').addEventListener('click', () => { uiState.optLimit += 50; drawOptTable(); });
+
+        $('btn-export-opt').addEventListener('click', () => {
+          exportCSV('onts_criticas_opticas.csv',
+            ['Abonado', 'Serial', 'Cliente', 'FSP', 'Rx_dBm', 'Tx_dBm', 'Distancia_m', 'Plan', 'Estado'],
+            uiState.optFiltered.map(r => [r.cid, r.sn, r.cl, r.fsp, r.rx, r.tx, r.dist, r.pkg, r.st])
+          );
+        });
+        $('btn-export-dist').addEventListener('click', () => {
+          exportCSV('enlaces_mas_largos.csv',
+            ['Abonado', 'Serial', 'Cliente', 'FSP', 'Distancia_m', 'Rx_dBm', 'Sector'],
+            uiState.distList.map(r => [r.cid, r.sn, r.cl, r.fsp, r.dist, r.rx, r.sec])
+          );
+        });
+
+        $('massive-window').addEventListener('change', renderMassiveDetector);
+        $('massive-min').addEventListener('change', renderMassiveDetector);
+        $('btn-close-massive').addEventListener('click', () => $('massive-detail-card').classList.add('hidden'));
+        $('btn-export-massive').addEventListener('click', () => {
+          exportCSV('afectados_falla_masiva.csv',
+            ['Abonado', 'Serial', 'Cliente', 'FSP', 'Plan', 'Ultima_Caida', 'Causa'],
+            uiState.selectedMassiveRows.map(r => [r.cid, r.sn, r.cl, r.fsp, r.pkg, r.ldt, r.ldc])
+          );
+        });
+        $('off-cause-filter').addEventListener('change', () => { uiState.offLimit = 50; renderOfflineTable(); });
+        $('off-search').addEventListener('input', () => { uiState.offLimit = 50; renderOfflineTable(); });
+        $('btn-off-more').addEventListener('click', () => { uiState.offLimit += 50; drawOfflineRows(); });
+        $('btn-export-off').addEventListener('click', () => {
+          exportCSV('onts_offline.csv',
+            ['Abonado', 'Serial', 'Cliente', 'FSP', 'Ultima_Caida', 'Causa', 'Estatus_BD'],
+            uiState.offFiltered.map(r => [r.cid, r.sn, r.cl, r.fsp, r.ldt, r.ldc, r.dbs])
+          );
+        });
+        $('btn-export-cfg').addEventListener('click', () => {
+          exportCSV('fallas_configuracion.csv',
+            ['Abonado', 'Serial', 'Cliente', 'FSP', 'configState', 'matchState', 'Estado'],
+            uiState.cfgList.map(r => [r.cid, r.sn, r.cl, r.fsp, r.cs, r.ms, r.st])
+          );
+        });
+
+        $('btn-back-heatmap').addEventListener('click', () => {
+          $('tab-saturacion').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+        $('btn-export-port').addEventListener('click', () => {
+          const safeFsp = (uiState.selectedPortFsp || 'puerto').replace(/\//g, '-');
+          exportCSV(`puerto_${safeFsp}.csv`,
+            ['Abonado', 'Serial', 'Cliente', 'Plan', 'Rx_dBm', 'Tx_dBm', 'Estado'],
+            uiState.selectedPortRows.map(r => [r.cid, r.sn, r.cl, r.pkg, r.rx, r.tx, r.st])
+          );
+        });
+
+        $('aud-subtabs').addEventListener('click', (e) => {
+          const btn = e.target.closest('.subtab-btn');
+          if (!btn) return;
+          uiState.audTab = btn.dataset.aud;
+          uiState.audLimit = 50;
+          document.querySelectorAll('#aud-subtabs .subtab-btn').forEach(b => b.classList.toggle('active', b === btn));
+          drawAudTable();
+        });
+        $('btn-aud-more').addEventListener('click', () => { uiState.audLimit += 50; drawAudTable(); });
+        $('btn-export-aud').addEventListener('click', () => {
+          if (uiState.audTab === 'fantasma') {
+            exportCSV('auditoria_fantasma.csv',
+              ['Abonado', 'Serial', 'FSP', 'Estado', 'Rx_dBm', 'Tx_dBm', 'Ultima_Caida'],
+              uiState.audData.fantasma.map(r => [r.cid, r.sn, r.fsp, r.st, r.rx, r.tx, r.ldt])
+            );
+          } else if (uiState.audTab === 'inconsistencias') {
+            exportCSV('auditoria_inconsistencias.csv',
+              ['Abonado', 'Serial', 'Cliente', 'FSP', 'Estatus_BD', 'Estado_OLT', 'Motivo'],
+              uiState.audData.inconsistencias.map(({ r, motivo }) => [r.cid, r.sn, r.cl, r.fsp, r.dbs, r.st, motivo])
+            );
+          } else {
+            exportCSV('auditoria_multi_ont.csv',
+              ['Abonado', 'Cliente', 'Cantidad_ONTs', 'Seriales'],
+              uiState.audData.multi.map(m => [m.cid, m.cl, m.count, m.rows.map(r => `${r.sn}(${r.fsp})`).join(' | ')])
+            );
+          }
+        });
+
+        $('btn-export-corp').addEventListener('click', () => {
+          exportCSV('clientes_corporativos.csv',
+            ['Abonado', 'Serial', 'Cliente', 'Plan', 'FSP', 'Rx_dBm', 'Estado'],
+            uiState.corpList.map(r => [r.cid, r.sn, r.cl, r.pkg, r.fsp, r.rx, r.st])
+          );
+        });
+
+        $('cmp-base').addEventListener('change', () => { uiState.cmpLimit = 50; renderComparador(); });
+        $('cmp-curr').addEventListener('change', () => { uiState.cmpLimit = 50; renderComparador(); });
+        $('cmp-deg-th').addEventListener('change', () => { uiState.cmpLimit = 50; renderComparador(); });
+        $('cmp-subtabs').addEventListener('click', (e) => {
+          const btn = e.target.closest('.subtab-btn');
+          if (!btn) return;
+          uiState.cmpTab = btn.dataset.cmp;
+          uiState.cmpLimit = 50;
+          document.querySelectorAll('#cmp-subtabs .subtab-btn').forEach(b => b.classList.toggle('active', b === btn));
+          drawCmpTable();
+        });
+        $('btn-cmp-more').addEventListener('click', () => { uiState.cmpLimit += 50; drawCmpTable(); });
+        $('btn-export-cmp').addEventListener('click', () => {
+          const t = uiState.cmpTab;
+          if (t === 'degradacion') {
+            exportCSV('comparador_degradacion.csv',
+              ['Abonado', 'Serial', 'Cliente', 'FSP', 'Rx_Base', 'Rx_Actual', 'Perdida_dBm'],
+              uiState.cmpData.degradacion.map(({ a, b, delta }) => [b.cid || a.cid, b.sn, b.cl || a.cl, b.fsp, a.rx, b.rx, delta])
+            );
+          } else if (t === 'altas') {
+            exportCSV('comparador_nuevas_instalaciones.csv',
+              ['Abonado', 'Serial', 'Cliente', 'FSP', 'Plan', 'Rx_Actual', 'Estado'],
+              uiState.cmpData.altas.map(b => [b.cid, b.sn, b.cl, b.fsp, b.pkg, b.rx, b.st])
+            );
+          } else if (t === 'bajas') {
+            exportCSV('comparador_retirados.csv',
+              ['Abonado', 'Serial', 'Cliente', 'FSP', 'Plan', 'Ultimo_Estado'],
+              uiState.cmpData.bajas.map(a => [a.cid, a.sn, a.cl, a.fsp, a.pkg, a.st])
+            );
+          } else if (t === 'estados') {
+            exportCSV('comparador_cambios_estado.csv',
+              ['Abonado', 'Serial', 'Cliente', 'FSP', 'Estado_Base', 'Estado_Actual', 'Causa'],
+              uiState.cmpData.estados.map(({ a, b }) => [b.cid || a.cid, b.sn, b.cl || a.cl, b.fsp, a.st, b.st, b.ldc])
+            );
+          } else {
+            exportCSV('comparador_cambios_plan.csv',
+              ['Abonado', 'Serial', 'Cliente', 'FSP', 'Plan_Base', 'Plan_Actual'],
+              uiState.cmpData.planes.map(({ a, b }) => [b.cid || a.cid, b.sn, b.cl || a.cl, b.fsp, a.pkg, b.pkg])
+            );
+          }
+        });
+
+        $('global-search').addEventListener('input', renderBuscador);
+
+        document.addEventListener('click', (e) => {
+          const goCritBtn = e.target.closest('[data-go-crit-rx]');
+          if (goCritBtn) {
+            document.querySelectorAll('#main-tabs .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'optica'));
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'tab-optica'));
+            $('opt-filter-type').value = 'rx_low';
+            $('opt-search').value = '';
+            uiState.optLimit = 50;
+            renderOptica();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+          }
+
+          const exportHomeCritBtn = e.target.closest('[data-export-home-crit]');
+          if (exportHomeCritBtn && activeSnap) {
+            const list = activeSnap.rows
+              .filter(r => r.rx !== null && r.rx <= thresholds.rxMin)
+              .sort((a, b) => a.rx - b.rx);
+            if (!list.length) return showToast(`No hay clientes con Rx ≤ ${thresholds.rxMin} dBm`, 'warn');
+            exportCSV(`criticos_rx_desde_${Math.abs(thresholds.rxMin)}dBm.csv`,
+              ['Abonado', 'Serial', 'Cliente', 'FSP', 'Rx_dBm', 'Tx_dBm', 'Distancia_m', 'Plan', 'Estado'],
+              list.map(r => [r.cid, r.sn, r.cl, r.fsp, r.rx, r.tx, r.dist, r.pkg, r.st])
+            );
+            return;
+          }
+
+          const massiveBtn = e.target.closest('[data-massive-idx]');
+          if (massiveBtn) {
+            showMassiveDetail(parseInt(massiveBtn.dataset.massiveIdx, 10));
+            return;
+          }
+
+          const hmCell = e.target.closest('[data-port-key]');
+          if (hmCell) {
+            showPortDetail(hmCell.dataset.portKey);
+            return;
+          }
+
+          const chip = e.target.closest('[data-sn-chip]');
+          if (chip) {
+            openOntModal(chip.dataset.snChip);
+            return;
+          }
+
+          const row = e.target.closest('tr.clickable[data-sn]');
+          if (row) {
+            openOntModal(row.dataset.sn);
+            return;
+          }
+
+          if (e.target.classList.contains('modal-backdrop')) {
+            e.target.classList.remove('open');
+          }
+        });
+      }
+
+      // =======================================================================
+      // INSTALACIÓN PWA REAL (ESTÁTICA + SERVICE WORKER + GENERADOR KIT ZIP)
+      // =======================================================================
+      let deferredInstallPrompt = null;
+      let isAppInstalled = false;
+
+      const LOGO_SVG_SOURCE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="55%" stop-color="#06b6d4"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="16" y="16" width="480" height="240" rx="96" fill="url(#glow)"/>
+  <path d="M144 176 A144 144 0 0 1 368 176" fill="none" stroke="#e0f2fe" stroke-width="21" stroke-linecap="round" opacity="0.9"/>
+  <path d="M188 216 A88 88 0 0 1 324 216" fill="none" stroke="#ffffff" stroke-width="21" stroke-linecap="round"/>
+  <rect x="236" y="80" width="40" height="96" rx="13" fill="#ffffff"/>
+  <rect x="208" y="108" width="96" height="40" rx="13" fill="#ffffff"/>
+  <polyline points="64,352 152,352 192,264 240,416 288,232 328,352 448,352" fill="none" stroke="#ffffff" stroke-width="29" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="72" cy="352" r="27" fill="#a7f3d0" stroke="#064e3b" stroke-width="8"/>
+  <circle cx="440" cy="352" r="27" fill="#a7f3d0" stroke="#064e3b" stroke-width="8"/>
+</svg>`;
+
+      const STATIC_MANIFEST_TEXT = JSON.stringify({
+        name: 'Salud de la Red',
+        short_name: 'Salud Red',
+        description: 'Monitor OLT Huawei FTTX: análisis óptico, fallas masivas, auditoría e histórico.',
+        id: './',
+        start_url: './',
+        scope: './',
+        display: 'standalone',
+        orientation: 'any',
+        background_color: '#070b14',
+        theme_color: '#06b6d4',
+        icons: [
+          { src: './icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: './icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+          { src: './icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: './icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+        ]
+      }, null, 2);
+
+      const STATIC_SW_TEXT = `const CACHE_NAME = 'salud-de-la-red-v1';
+const ASSETS = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './icons/logo.svg',
+  './icons/icon-192.png',
+  './icons/icon-512.png'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(ASSETS))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+  event.respondWith(
+    fetch(event.request)
+      .then((response) => {
+        if (response && response.status === 200 && response.type === 'basic') {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request).then((res) => res || caches.match('./index.html')))
+  );
+});
+`;
+
+      function renderAppIconDataUrl(size) {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return null;
+
+          const s = size / 64;
+          ctx.scale(s, s);
+
+          const grad = ctx.createLinearGradient(0, 0, 64, 64);
+          grad.addColorStop(0, '#0284c7');
+          grad.addColorStop(0.55, '#06b6d4');
+          grad.addColorStop(1, '#10b981');
+
+          const r = 14;
+          ctx.beginPath();
+          ctx.moveTo(r, 0);
+          ctx.lineTo(64 - r, 0);
+          ctx.quadraticCurveTo(64, 0, 64, r);
+          ctx.lineTo(64, 64 - r);
+          ctx.quadraticCurveTo(64, 64, 64 - r, 64);
+          ctx.lineTo(r, 64);
+          ctx.quadraticCurveTo(0, 64, 0, 64 - r);
+          ctx.lineTo(0, r);
+          ctx.quadraticCurveTo(0, 0, r, 0);
+          ctx.closePath();
+          ctx.fillStyle = grad;
+          ctx.fill();
+
+          ctx.strokeStyle = 'rgba(224, 242, 254, 0.9)';
+          ctx.lineWidth = 2.6;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(32, 33, 18, Math.PI * 1.21, Math.PI * 1.79);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(32, 33, 11, Math.PI * 1.2, Math.PI * 1.8);
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(29.5, 10, 5, 12);
+          ctx.fillRect(26, 13.5, 12, 5);
+
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 3.6;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(8, 44);
+          ctx.lineTo(19, 44);
+          ctx.lineTo(24, 33);
+          ctx.lineTo(30, 52);
+          ctx.lineTo(36, 29);
+          ctx.lineTo(41, 44);
+          ctx.lineTo(56, 44);
+          ctx.stroke();
+
+          [9, 55].forEach((cx) => {
+            ctx.beginPath();
+            ctx.arc(cx, 44, 3.4, 0, Math.PI * 2);
+            ctx.fillStyle = '#a7f3d0';
+            ctx.fill();
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = '#064e3b';
+            ctx.stroke();
+          });
+
+          return canvas.toDataURL('image/png');
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function dataUrlToUint8(dataUrl) {
+        const b64 = dataUrl.split(',')[1];
+        const bin = atob(b64);
+        const out = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        return out;
+      }
+
+      // Generador ZIP estándar sin compresión (PKWARE Store + CRC32) en JS puro
+      function buildZipUint8(files) {
+        const enc = new TextEncoder();
+        const crcTable = new Uint32Array(256);
+        for (let n = 0; n < 256; n++) {
+          let c = n;
+          for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+          crcTable[n] = c >>> 0;
+        }
+        const crc32 = (bytes) => {
+          let c = 0xFFFFFFFF;
+          for (let i = 0; i < bytes.length; i++) c = crcTable[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+          return (c ^ 0xFFFFFFFF) >>> 0;
+        };
+
+        const localParts = [];
+        const centralParts = [];
+        let offset = 0;
+
+        for (const f of files) {
+          const nameBytes = enc.encode(f.name);
+          const dataBytes = f.bytes instanceof Uint8Array ? f.bytes : enc.encode(String(f.bytes));
+          const crc = crc32(dataBytes);
+          const size = dataBytes.length;
+
+          const lh = new Uint8Array(30 + nameBytes.length);
+          const lv = new DataView(lh.buffer);
+          lv.setUint32(0, 0x04034b50, true);
+          lv.setUint16(4, 20, true);
+          lv.setUint16(6, 0x0800, true);
+          lv.setUint16(8, 0, true);
+          lv.setUint16(10, 0, true);
+          lv.setUint16(12, 0x5821, true);
+          lv.setUint32(14, crc, true);
+          lv.setUint32(18, size, true);
+          lv.setUint32(22, size, true);
+          lv.setUint16(26, nameBytes.length, true);
+          lv.setUint16(28, 0, true);
+          lh.set(nameBytes, 30);
+
+          localParts.push(lh, dataBytes);
+
+          const ch = new Uint8Array(46 + nameBytes.length);
+          const cv = new DataView(ch.buffer);
+          cv.setUint32(0, 0x02014b50, true);
+          cv.setUint16(4, 20, true);
+          cv.setUint16(6, 20, true);
+          cv.setUint16(8, 0x0800, true);
+          cv.setUint16(10, 0, true);
+          cv.setUint16(12, 0, true);
+          cv.setUint16(14, 0x5821, true);
+          cv.setUint32(16, crc, true);
+          cv.setUint32(20, size, true);
+          cv.setUint32(24, size, true);
+          cv.setUint16(28, nameBytes.length, true);
+          cv.setUint16(30, 0, true);
+          cv.setUint16(32, 0, true);
+          cv.setUint16(34, 0, true);
+          cv.setUint16(36, 0, true);
+          cv.setUint32(38, 0, true);
+          cv.setUint32(42, offset, true);
+          ch.set(nameBytes, 46);
+
+          centralParts.push(ch);
+          offset += lh.length + size;
+        }
+
+        const cdSize = centralParts.reduce((s, p) => s + p.length, 0);
+        const eocd = new Uint8Array(22);
+        const ev = new DataView(eocd.buffer);
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(4, 0, true);
+        ev.setUint16(6, 0, true);
+        ev.setUint16(8, files.length, true);
+        ev.setUint16(10, files.length, true);
+        ev.setUint32(12, cdSize, true);
+        ev.setUint32(16, offset, true);
+        ev.setUint16(20, 0, true);
+
+        const totalLen = offset + cdSize + eocd.length;
+        const result = new Uint8Array(totalLen);
+        let pos = 0;
+        for (const p of localParts) { result.set(p, pos); pos += p.length; }
+        for (const p of centralParts) { result.set(p, pos); pos += p.length; }
+        result.set(eocd, pos);
+        return result;
+      }
+
+      function downloadPwaGitHubKit() {
+        try {
+          const png192Url = renderAppIconDataUrl(192);
+          const png512Url = renderAppIconDataUrl(512);
+          if (!png192Url || !png512Url) {
+            showToast('No se pudieron generar los íconos PNG en este navegador', 'err');
+            return;
+          }
+
+          const files = [
+            { name: 'manifest.webmanifest', bytes: STATIC_MANIFEST_TEXT },
+            { name: 'sw.js', bytes: STATIC_SW_TEXT },
+            { name: '.nojekyll', bytes: '' },
+            { name: 'icons/logo.svg', bytes: LOGO_SVG_SOURCE },
+            { name: 'icons/icon-192.png', bytes: dataUrlToUint8(png192Url) },
+            { name: 'icons/icon-512.png', bytes: dataUrlToUint8(png512Url) }
+          ];
+
+          const zipBytes = buildZipUint8(files);
+          const blob = new Blob([zipBytes], { type: 'application/zip' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'kit_pwa_salud_de_la_red.zip';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('Kit PWA (.zip) descargado: descomprímelo junto a index.html y súbelo a GitHub');
+        } catch (err) {
+          showToast('Error al generar el Kit PWA: ' + err.message, 'err');
+        }
+      }
+
+      function updateInstallButtonsUI() {
+        const btnTop = $('btn-install-app');
+        const btnWelcome = $('btn-welcome-install');
+        const nativeBox = $('install-native-box');
+
+        if (isAppInstalled) {
+          btnTop.textContent = '✓ App Instalada';
+          btnTop.classList.remove('ready');
+          btnTop.classList.add('installed');
+          btnTop.title = 'Salud de la Red ya está instalada en este dispositivo';
+          if (btnWelcome) btnWelcome.classList.add('hidden');
+          if (nativeBox) nativeBox.classList.add('hidden');
+          return;
+        }
+
+        if (deferredInstallPrompt) {
+          btnTop.textContent = '📲 Instalar App';
+          btnTop.classList.add('ready');
+          if (btnWelcome) btnWelcome.classList.add('ready');
+          if (nativeBox) nativeBox.classList.remove('hidden');
+        } else {
+          btnTop.classList.remove('ready');
+          if (btnWelcome) btnWelcome.classList.remove('ready');
+          if (nativeBox) nativeBox.classList.add('hidden');
+        }
+      }
+
+      async function triggerNativeInstall() {
+        if (!deferredInstallPrompt) return;
+        try {
+          deferredInstallPrompt.prompt();
+          const choice = await deferredInstallPrompt.userChoice;
+          if (choice && choice.outcome === 'accepted') {
+            isAppInstalled = true;
+            closeModal('modal-install');
+            showToast('Instalando Salud de la Red...');
+          }
+          deferredInstallPrompt = null;
+          updateInstallButtonsUI();
+        } catch (err) {
+          showToast('Usa el menú del navegador para instalar la app', 'warn');
+        }
+      }
+
+      function handleInstallClick() {
+        if (isAppInstalled) {
+          showToast('Salud de la Red ya se está ejecutando como aplicación instalada');
+          return;
+        }
+        if (deferredInstallPrompt) {
+          triggerNativeInstall();
+          return;
+        }
+
+        const ua = navigator.userAgent || '';
+        const isIOS = /iPad|iPhone|iPod/i.test(ua);
+        const isAndroid = /Android/i.test(ua);
+        $('inst-card-ios').classList.toggle('highlight', isIOS);
+        $('inst-card-android').classList.toggle('highlight', isAndroid);
+        $('inst-card-pc').classList.toggle('highlight', !isIOS && !isAndroid);
+
+        const isSecureWeb = window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+        $('install-protocol-note').classList.toggle('hidden', isSecureWeb);
+
+        openModal('modal-install');
+      }
+
+      async function initPWA() {
+        try {
+          const standaloneMatch = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+          if (standaloneMatch || window.navigator.standalone === true) {
+            isAppInstalled = true;
+          }
+
+          const isWebHost = window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+          let staticReady = false;
+
+          if (isWebHost) {
+            try {
+              const res = await fetch('./manifest.webmanifest', { cache: 'no-store' });
+              if (res && res.ok) staticReady = true;
+            } catch (e) {
+              staticReady = false;
+            }
+
+            if ('serviceWorker' in navigator) {
+              try {
+                await navigator.serviceWorker.register('./sw.js', { scope: './' });
+              } catch (e) {
+                // Si aún no se sube sw.js, la app sigue operando normal
+              }
+            }
+          }
+
+          // Fallback automático si se abre sin los archivos estáticos (preview o local)
+          if (!staticReady) {
+            const icon192Url = renderAppIconDataUrl(192);
+            const icon512Url = renderAppIconDataUrl(512);
+            if (icon192Url) {
+              $('app-favicon').href = icon192Url;
+              $('app-apple-icon').href = icon192Url;
+            }
+            const icons = [];
+            if (icon192Url) icons.push({ src: icon192Url, sizes: '192x192', type: 'image/png', purpose: 'any maskable' });
+            if (icon512Url) icons.push({ src: icon512Url, sizes: '512x512', type: 'image/png', purpose: 'any maskable' });
+
+            const fallbackManifest = {
+              name: 'Salud de la Red',
+              short_name: 'Salud Red',
+              start_url: window.location.href,
+              display: 'standalone',
+              background_color: '#070b14',
+              theme_color: '#06b6d4',
+              icons
+            };
+            const blob = new Blob([JSON.stringify(fallbackManifest)], { type: 'application/manifest+json' });
+            $('app-manifest').href = URL.createObjectURL(blob);
+          }
+
+          window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            updateInstallButtonsUI();
+          });
+
+          window.addEventListener('appinstalled', () => {
+            isAppInstalled = true;
+            deferredInstallPrompt = null;
+            updateInstallButtonsUI();
+            showToast('¡Salud de la Red se instaló correctamente!');
+          });
+
+          updateInstallButtonsUI();
+        } catch (err) {
+          // Silencioso si el navegador bloquea PWA
+        }
+      }
+
+      // =======================================================================
+      // ARRANQUE DE LA APLICACIÓN
+      // =======================================================================
+      async function bootstrap() {
+        bindEvents();
+        initPWA();
+        await initStorage();
+        snapshots = await loadAllSnapshots();
+        activeSnap = snapshots.length ? snapshots[snapshots.length - 1] : null;
+        renderAll();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bootstrap);
+      } else {
+        bootstrap();
+      }
+    })();
+  </script>
+</body>
+</html>
