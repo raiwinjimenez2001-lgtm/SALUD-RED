@@ -923,7 +923,7 @@
             <div class="card-title" id="resumen-title">Resumen Ejecutivo</div>
             <div class="card-sub" id="resumen-subtitle">Comparativa automática respecto a la carga anterior</div>
           </div>
-          <button id="btn-copy-wa" class="btn btn-success">📋 Copiar Resumen WhatsApp</button>
+          <button id="btn-copy-wa" class="btn btn-success">📋 Copiar Resumen </button>
         </div>
 
         <div class="kpi-grid" id="kpi-container"></div>
@@ -3140,11 +3140,6 @@
           `🔴 Críticos Rx (≤ ${thresholds.rxMin} dBm): ${st.critRxLow.toLocaleString()} (${st.critBand1} entre ${thresholds.rxMin}/${thresholds.rxMin - 1}, ${st.critBand2} entre ${thresholds.rxMin - 1}/${thresholds.rxMin - 3}, ${st.critBand3} ≤ ${thresholds.rxMin - 3} dBm)`,
           `👻 Equipos Fantasma (sin BD): ${st.ghost}`
         ];
-
-      
-
-        return lines.join('\n');
-      }
 
       // =======================================================================
       // CARGA DE ARCHIVOS CSV Y RESPALDO JSON
